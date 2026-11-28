@@ -1,0 +1,17 @@
+﻿{
+  "name": "dsh-novel-free",
+  "version": "0.0.0",
+  "description": "DSH 小说插件·free：占位包，功能开发中（0.0.0）",
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js" },
+  "files": ["index.js", "README.md", "LICENSE"],
+  "keywords": ["dsh", "deepseek-harness", "dsh-plugin", "novel", "novel-writing"],
+  "license": "MIT",
+  "author": "DrizzleGig",
+  "repository": { "type": "git", "url": "git+https://github.com/DrizzleGig/dsh-novel-free.git" },
+  "homepage": "https://github.com/DrizzleGig/dsh-novel-free",
+  "bugs": { "url": "https://github.com/DrizzleGig/dsh-novel-free/issues" },
+  "publishConfig": { "registry": "https://registry.npmjs.org/", "access": "public" },
+  "engines": { "node": ">=20" }
+}
