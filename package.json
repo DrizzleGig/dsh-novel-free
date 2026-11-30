@@ -1,6 +1,6 @@
 {
   "name": "dsh-novel-free",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "DSH 找书/链接整理：按最终平台去重公开小说链接，过滤死链/媒体/百科噪声；平台标签、24 种侧栏底色、历史与导出。只整理链接，不抓正文。",
   "type": "module",
   "main": "index.js",
