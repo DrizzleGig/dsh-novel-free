@@ -26,7 +26,7 @@ const license = read("LICENSE");
 check("package.name", pkg.name === "dsh-novel-free", pkg.name);
 check("package.version", /^\d+\.\d+\.\d+$/.test(pkg.version), pkg.version);
 check("README 当前版本", readme.includes(`当前版本：**${pkg.version}`), pkg.version);
-check("README 未发布声明", /尚未发布|未发布/.test(readme), "README 应明确未发布状态");
+check("README 发布状态", /已发布|尚未发布|未发布/.test(readme), "README 应说明发布状态");
 check("CHANGELOG 版本节点", changelog.includes(`## ${pkg.version}`), pkg.version);
 check("LICENSE", /MIT License|MIT/.test(license), "LICENSE");
 check("DETAIL 存在", fs.existsSync(path.join(root, "docs/DETAIL.md")));
