@@ -1,11 +1,15 @@
 # dsh-novel-free
 
+[![npm version](https://img.shields.io/npm/v/dsh-novel-free.svg?style=flat-square&label=npm&color=orange)](https://www.npmjs.com/package/dsh-novel-free)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](./LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/DrizzleGig/dsh-novel-free.svg?style=flat-square&label=Stars&logo=github)](https://github.com/DrizzleGig/dsh-novel-free/stargazers)
+
 **DSH 右侧栏的「找书 / 链接整理」插件。** 输入书名、作者或主角，聚合公开网页上的小说入口，按最终平台去重，过滤死链与动漫/漫画/视频/百科噪声；只整理链接，不抓正文、不做阅读器。
 
 > 找一本书，别再把搜索结果翻到眼花。  
 > 它帮你汇总各平台线索、合并重复入口，顺手筛掉死链和无关内容，把找书时间留给阅读。
 
-> 当前版本：**0.3.1（已发布 npm；市场 PR 待合并）**。  
+> 当前版本：**0.3.2（已发布 npm；市场已收录）**。  
 > 本文按发布后事实编写。
 
 ## 它解决什么
@@ -27,7 +31,7 @@
 
 ## 安装
 
-已发布 npm 包：`dsh-novel-free@0.3.1`。
+已发布 npm 包：`dsh-novel-free@0.3.2`。
 
 ```bash
 npm install dsh-novel-free
@@ -117,9 +121,17 @@ npm pack --dry-run
 
 真实截图和 npm 发布状态以发布记录为准。
 
-## License
+## 共同作者
 
-[MIT](./LICENSE)
+0.3.2 共同作者：[@MiyueWinter](https://github.com/MiyueWinter)。
+
+## 喜欢它？
+
+如果「找书」帮你少开了几个标签页，欢迎在 [GitHub](https://github.com/DrizzleGig/dsh-novel-free) 点亮 ⭐，也欢迎提 [Issue](https://github.com/DrizzleGig/dsh-novel-free/issues) 或 [PR](https://github.com/DrizzleGig/dsh-novel-free/pulls)。
+
+## 许可证
+
+MIT License，见 [LICENSE](./LICENSE)。
 
 ## 相关文档
 

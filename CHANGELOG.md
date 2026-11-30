@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.3.2
+
+- README 发布规范：顶部增加 npm / license / GitHub Stars 三个可点击徽章。
+- 新增「共同作者」（[@MiyueWinter](https://github.com/MiyueWinter)）、「喜欢它？」（GitHub / Issue / PR）、「许可证」段。
+- 版本/安装说明更新为 0.3.2；市场 PR #19786 已合并。
+- 代码与 0.3.1 相同；测试 34 项通过。
+
 ## 0.3.1
 
 - 发布状态修正：README/DETAIL/MARKET 改为“已发布 npm”，安装说明改为 `npm install dsh-novel-free`；代码与 0.3.0 相同。
