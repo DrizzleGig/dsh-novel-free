@@ -1,17 +1,92 @@
-﻿{
+{
   "name": "dsh-novel-free",
-  "version": "0.0.0",
-  "description": "DSH 小说插件·free：占位包，功能开发中（0.0.0）",
+  "version": "0.3.0",
+  "description": "DSH 找书/链接整理：按最终平台去重公开小说链接，过滤死链/媒体/百科噪声；平台标签、24 种侧栏底色、历史与导出。只整理链接，不抓正文。",
   "type": "module",
   "main": "index.js",
-  "exports": { ".": "./index.js" },
-  "files": ["index.js", "README.md", "LICENSE"],
-  "keywords": ["dsh", "deepseek-harness", "dsh-plugin", "novel", "novel-writing"],
+  "exports": {
+    ".": "./index.js",
+    "./remote": "./lib/remote.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "docs",
+    "scripts",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.js && node --check client.js && node --test test/*.test.mjs",
+    "release:check": "node scripts/release-check.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "novel",
+    "search",
+    "book",
+    "link-organizer",
+    "link-deduplication",
+    "search-cleaner"
+  ],
   "license": "MIT",
   "author": "DrizzleGig",
-  "repository": { "type": "git", "url": "git+https://github.com/DrizzleGig/dsh-novel-free.git" },
+  "contributors": [
+    {
+      "name": "MiyueWinter",
+      "email": "mingyue_11129@qq.com",
+      "url": "https://github.com/MiyueWinter"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DrizzleGig/dsh-novel-free.git"
+  },
   "homepage": "https://github.com/DrizzleGig/dsh-novel-free",
-  "bugs": { "url": "https://github.com/DrizzleGig/dsh-novel-free/issues" },
-  "publishConfig": { "registry": "https://registry.npmjs.org/", "access": "public" },
-  "engines": { "node": ">=20" }
+  "bugs": {
+    "url": "https://github.com/DrizzleGig/dsh-novel-free/issues"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-session": "*",
+    "@deepseek-ai/dsh-typert-protocol": "*"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-session": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-typert-protocol": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  }
 }

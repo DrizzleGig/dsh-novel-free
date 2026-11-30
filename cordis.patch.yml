@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-novel-free
+      name: dsh-novel-free
+      config: {}
+    - id: dsh-novel-free-remote
+      name: dsh-novel-free/remote

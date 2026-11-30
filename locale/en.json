@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "title": "Book Finder",
+    "detail": "docs/DETAIL.md",
+    "description": "Search novel links, dedupe by final platform/source, drop dead links, support platform/domain blocklists and collapsed netdisk links. Link organization only; no chapter text."
+  },
+  "name": "Book Finder",
+  "description": "Reduce search-result clutter: one clickable entry per final platform, merge redirects/duplicates, block platforms or sites, collapse netdisk links."
+}
