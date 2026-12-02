@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 0.3.4
+
+- 修复 DSH `RemoteResult` 信封未解包：客户端 `unwrap` 现在读取 `{ok:true,value}` 与 `{ok:false,error:{code,message}}`，同时兼容旧裸值。
+- 修复勾选屏蔽不显示、点「找书」只报「调用失败」、bootstrap 设置/历史/平台丢失、粘贴/重查/导出/历史读不到数据。
+- 4 处 `cancelSearch` 补 `unwrap`，失败不再静默。
+- 新增 `client-unwrap` 测试；37 项测试通过。
+- 0.3.3 市场 PR #20096 已合并。
+
 ## 0.3.3
 
 - README 增加「和其他小说工具的区别」段与选型页链接；首屏未改。

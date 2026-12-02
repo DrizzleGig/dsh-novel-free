@@ -286,9 +286,13 @@ window.__ModuleLoader__.load({
       },
     };
 
-    function unwrap(value) {
-      if (value && value.ok === false) throw new Error(value.message || value.code || "调用失败");
-      return value;
+    function unwrap(result) {
+      if (result === null || typeof result !== "object" || !("ok" in result)) return result;
+      if (result.ok !== true) {
+        const error = result.error;
+        throw new Error(error?.message || error?.code || result.message || result.code || "调用失败");
+      }
+      return result.value;
     }
 
     function openExternal(url) {
@@ -818,7 +822,7 @@ window.__ModuleLoader__.load({
         if (!job?.jobId || job.status !== "running") return;
         clearPollTimer();
         try {
-          await remote.cancelSearch(sessionId, { jobId: job.jobId });
+          unwrap(await remote.cancelSearch(sessionId, { jobId: job.jobId }));
           flash("已取消");
         } catch (reason) {
           setError(String(reason?.message ?? reason));
@@ -837,7 +841,7 @@ window.__ModuleLoader__.load({
         }
         const seq = ++jobSeqRef.current;
         if (job?.status === "running") {
-          try { await remote.cancelSearch(sessionId, { jobId: job.jobId }); } catch { /* new search wins */ }
+          try { unwrap(await remote.cancelSearch(sessionId, { jobId: job.jobId })); } catch { /* new search wins */ }
         }
         setJob(null);
         setBusy(true);
@@ -863,7 +867,7 @@ window.__ModuleLoader__.load({
             ...flags,
           }));
           if (seq !== jobSeqRef.current) {
-            try { await remote.cancelSearch(sessionId, { jobId: started.jobId }); } catch { /* stale job */ }
+            try { unwrap(await remote.cancelSearch(sessionId, { jobId: started.jobId })); } catch { /* stale job */ }
             return;
           }
           setJob(started.job);
@@ -889,7 +893,7 @@ window.__ModuleLoader__.load({
         jobSeqRef.current += 1;
         clearPollTimer();
         if (job?.status === "running") {
-          try { await remote.cancelSearch(sessionId, { jobId: job.jobId }); } catch { /* import wins */ }
+          try { unwrap(await remote.cancelSearch(sessionId, { jobId: job.jobId })); } catch { /* import wins */ }
         }
         setJob(null);
         setBusy(true);

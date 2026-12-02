@@ -9,7 +9,7 @@
 > 找一本书，别再把搜索结果翻到眼花。  
 > 它帮你汇总各平台线索、合并重复入口，顺手筛掉死链和无关内容，把找书时间留给阅读。
 
-> 当前版本：**0.3.3（已发布 npm；市场 PR #20096 待合并）**。  
+> 当前版本：**0.3.4（已发布 npm；市场已收录）**。  
 > 本文按发布后事实编写。
 
 ## 它解决什么
@@ -31,7 +31,7 @@
 
 ## 安装
 
-已发布 npm 包：`dsh-novel-free@0.3.3`。
+已发布 npm 包：`dsh-novel-free@0.3.4`。
 
 ```bash
 npm install dsh-novel-free
@@ -121,7 +121,7 @@ npm pack --dry-run
 
 ## 共同作者
 
-0.3.2 共同作者：[@MiyueWinter](https://github.com/MiyueWinter)。
+0.3.4 共同作者：[@MiyueWinter](https://github.com/MiyueWinter)。
 
 ## 喜欢它？
 
