@@ -146,7 +146,7 @@ const tools = [
     execute: guarded(async (args, exec) => {
       const dir = await requireDir(args, exec);
       const service = await serviceFor(dir);
-      return { group: await service.recheck(String(args.searchId), String(args.groupId)) };
+      return service.recheckRecord(String(args.searchId), String(args.groupId));
     }),
   },
   {

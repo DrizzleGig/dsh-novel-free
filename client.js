@@ -635,7 +635,11 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function Panel({ sessionId, remote }) {
+    function Panel(props) {
+      return h(SessionPanel, { ...props, key: props.sessionId });
+    }
+
+    function SessionPanel({ sessionId, remote }) {
       const [phase, setPhase] = React.useState("loading");
       const [error, setError] = React.useState("");
       const [notice, setNotice] = React.useState("");
@@ -656,6 +660,8 @@ window.__ModuleLoader__.load({
       const [job, setJob] = React.useState(null);
       const jobSeqRef = React.useRef(0);
       const loadSeqRef = React.useRef(0);
+      const blockQueue = React.useRef(Promise.resolve());
+      const rulesChanged = React.useRef(false);
       const pollTimerRef = React.useRef(null);
       const clearPollTimer = () => {
         if (pollTimerRef.current) {
@@ -740,7 +746,7 @@ window.__ModuleLoader__.load({
       };
 
       const saveSettings = async (patch) => {
-        const value = unwrap(await remote.saveSettings(sessionId, { patch: { ...settings, ...patch } }));
+        const value = unwrap(await remote.saveSettings(sessionId, { patch }));
         setSettings(value.settings || { ...settings, ...patch });
         return value.settings;
       };
@@ -762,7 +768,7 @@ window.__ModuleLoader__.load({
           if (seq !== jobSeqRef.current) return;
           const next = value.job;
           setJob(next);
-          if (next.status === "running" && next.partial?.groups?.length) {
+          if (next.status === "running" && !rulesChanged.current && next.partial?.groups?.length) {
             const request = next.request || {};
             setResult({
               work: {
@@ -785,7 +791,8 @@ window.__ModuleLoader__.load({
           }
           if (next.status === "succeeded") {
             clearPollTimer();
-            const record = next.result;
+            const record = await currentView(next.result);
+            if (seq !== jobSeqRef.current) return;
             setResult(record);
             setFilter("all");
             setExpanded({});
@@ -831,8 +838,15 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const currentView = async record => {
+        if (!rulesChanged.current || !record?.searchId) return record;
+        await blockQueue.current;
+        return unwrap(await remote.history(sessionId, { action: "get", searchId: record.searchId })).search;
+      };
+
       const runSearch = async (overrideTitle) => {
         if (busy) return;
+        rulesChanged.current = false;
         clearPollTimer();
         const nextTitle = String(overrideTitle ?? title).trim();
         if (!nextTitle && !protagonist.trim()) {
@@ -885,6 +899,7 @@ window.__ModuleLoader__.load({
       };
 
       const runImport = async () => {
+        rulesChanged.current = false;
         const urls = pasteText.split(/[\s,，]+/).map((value) => value.trim()).filter(Boolean);
         if (urls.length === 0) {
           setError("先粘贴至少一个 URL。");
@@ -908,7 +923,7 @@ window.__ModuleLoader__.load({
             showUnknown,
             showUnverified,
           }));
-          setResult(value);
+          setResult(await currentView(value));
           setFilter("all");
           setExpanded({});
           await refreshHistory();
@@ -920,49 +935,31 @@ window.__ModuleLoader__.load({
         }
       };
 
-      const addBlock = async (target, silent = false) => {
-        try {
-          const value = unwrap(await remote.blocklist(sessionId, { action: "add", target }));
-          setBlocklist(value.blocklist || blocklist);
-          setResult((current) => {
-            if (!current || !Array.isArray(current.groups)) return current;
-            const groups = current.groups.filter((group) => {
-              if (target.type === "platform") return group.platformId !== target.value;
-              if (target.type === "domain") return group.domain !== target.value;
-              if (target.type === "group") return group.groupKey !== target.value;
-              return true;
-            });
-            const filteredItems = (current.filteredItems || []).filter((item) => {
-              if (target.type === "platform") return item.platformId !== target.value;
-              if (target.type === "domain") return item.domain !== target.value;
-              return true;
-            });
-            return {
-              ...current,
-              groups,
-              filteredItems,
-              stats: current.stats ? { ...current.stats, groups: groups.length } : current.stats,
-            };
-          });
-          if (!silent) flash("已屏蔽；下次不再请求");
-        } catch (reason) {
-          setError(String(reason?.message ?? reason));
+      const refreshView = async () => {
+        rulesChanged.current = true;
+        setResult(current => current?.partial ? null : current);
+        if (result?.searchId) {
+          const { search } = unwrap(await remote.history(sessionId, { action: "get", searchId: result.searchId }));
+          setResult(current => current?.searchId === search.searchId ? search : current);
+        } else if (result?.needsWork) {
+          setResult(current => current === result ? null : current);
         }
+        await refreshHistory();
       };
 
-      const removeBlock = async (target) => {
-        try {
-          const value = unwrap(await remote.blocklist(sessionId, { action: "remove", target }));
-          setBlocklist(value.blocklist || blocklist);
-          flash("已恢复；重新搜索后生效");
-          if (result && !result.needsWork) {
-            if (String(result.work?.workKey || "").startsWith("paste|")) runImport();
-            else runSearch(title);
-          }
-        } catch (reason) {
-          setError(String(reason?.message ?? reason));
-        }
+      // Serialize quick checkbox clicks, including the post-write history reads.
+      const changeBlock = (action, target) => {
+        rulesChanged.current = true;
+        blockQueue.current = blockQueue.current.then(async () => {
+          const value = unwrap(await remote.blocklist(sessionId, { action, target }));
+          setBlocklist(value.blocklist);
+          await refreshView();
+          flash(action === "add" ? "已屏蔽" : "已恢复；重新搜索可补齐先前跳过的入口");
+        }).catch(reason => setError(String(reason?.message ?? reason)));
+        return blockQueue.current;
       };
+      const addBlock = target => changeBlock("add", target);
+      const removeBlock = target => changeBlock("remove", target);
 
       const togglePlatform = async (platformId, checked) => {
         if (checked) await addBlock({ type: "platform", value: platformId });
@@ -990,6 +987,7 @@ window.__ModuleLoader__.load({
             domains: [platformDomain],
           }));
           setPlatforms(value.platforms || platforms);
+          await refreshView();
           flash("已添加自定义平台标签");
           return true;
         } catch (reason) {
@@ -1009,6 +1007,7 @@ window.__ModuleLoader__.load({
             }));
             setBlocklist(blocked.blocklist || blocklist);
           }
+          await refreshView();
           flash("已删除自定义平台");
         } catch (reason) {
           setError(String(reason?.message ?? reason));
@@ -1028,6 +1027,7 @@ window.__ModuleLoader__.load({
             domains: [aliasDomain],
           }));
           setPlatforms(value.platforms || platforms);
+          await refreshView();
           flash("已补充平台域名");
           return true;
         } catch (reason) {
@@ -1037,15 +1037,19 @@ window.__ModuleLoader__.load({
       };
 
       const recheckGroup = async (groupId) => {
-        if (!result?.searchId) return;
+        if (!result?.searchId || busy) return;
         setBusy(true);
         setError("");
         try {
           const value = unwrap(await remote.recheck(sessionId, { searchId: result.searchId, groupId }));
-          setResult((current) => {
-            if (!current) return current;
-            return { ...current, groups: (current.groups || []).map((group) => group.groupId === groupId ? value.group : group) };
-          });
+          const search = value.search ?? unwrap(await remote.history(sessionId, {
+            action: "get", searchId: result.searchId,
+          })).search;
+          const updated = await currentView(search);
+          setResult(current => current?.searchId === updated.searchId ? updated : current);
+          setFilter("all");
+          setExpanded({});
+          await refreshHistory();
           flash("重查完成");
         } catch (reason) {
           setError(String(reason?.message ?? reason));
@@ -1152,7 +1156,7 @@ window.__ModuleLoader__.load({
             h("button", { style: S.primary, disabled: busy, onClick: () => runSearch() }, busy ? "检索中…" : "找书"),
             h("button", { style: S.ghost, onClick: () => setShowAdvanced((value) => !value) }, showAdvanced ? "收起高级" : "高级"),
             h("button", { style: S.ghost, onClick: () => setShowSettings((value) => !value) }, showSettings ? "收起管理" : "筛选/管理"),
-            busy ? h("button", { style: S.danger, onClick: cancelRunning }, "取消") : null,
+            busy && job?.status === "running" ? h("button", { style: S.danger, onClick: cancelRunning }, "取消") : null,
           ),
           showAdvanced
             ? h("div", { style: { ...S.row, marginTop: 5 } },
