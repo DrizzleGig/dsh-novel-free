@@ -1,4 +1,4 @@
-# dsh-novel-free 市场简介（0.3.5）
+# dsh-novel-free 市场简介（0.3.6）
 
 > 用途：DSH 插件市场 / README 顶部简介。市场简介默认保持短、先钩子，不写成功能清单。
 > 文案来源：网页端 ChatGPT + 桌面端 Gemini 双版本，DSH 按事实核对；主用网页端 ChatGPT A 版。

@@ -74,13 +74,13 @@ function guarded(fn) {
 const tools = [
   {
     name: "free_search_links",
-    description: "搜索一本小说的公开链接，按最终平台/书源去重，过滤死链与动漫/漫画/视频/百科噪声；只整理链接，不抓正文。给主角名而不给书名时先返回候选作品。",
+    description: "搜索小说公开链接，按最终平台去重，过滤死链和无关结果。只给作者或主角时先返回候选作品，请用户选定书名后再查链接。",
     parameters: {
       type: "object",
       properties: {
         dir: dirParam,
-        title: { type: "string", description: "书名；与 protagonist 至少给一个。" },
-        author: { type: "string", description: "作者（可选，用于缩小范围）。" },
+        title: { type: "string", description: "书名、作者、主角名至少给一个。" },
+        author: { type: "string", description: "作者，可单独用于查找候选作品。" },
         protagonist: { type: "string", description: "主角名（可选；只给主角名时先返回候选作品）。" },
         maxResults: { type: "number", description: "最多收集多少条搜索结果，默认 30，范围 5–100。" },
         maxProbe: { type: "number", description: "最多解析/探测多少条，默认 40，范围 5–120。" },
@@ -97,7 +97,7 @@ const tools = [
     execute: guarded(async (args, exec) => {
       const dir = await requireDir(args, exec);
       const service = await serviceFor(dir);
-      return service.searchLinks(args);
+      return service.searchLinks({ ...args, signal: exec?.signal });
     }),
   },
   {
@@ -126,7 +126,7 @@ const tools = [
     execute: guarded(async (args, exec) => {
       const dir = await requireDir(args, exec);
       const service = await serviceFor(dir);
-      return service.importUrls(args);
+      return service.importUrls({ ...args, signal: exec?.signal });
     }),
   },
   {

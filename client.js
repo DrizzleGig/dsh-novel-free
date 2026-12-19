@@ -38,6 +38,7 @@ window.__ModuleLoader__.load({
         invoke("bootstrap"),
         invoke("search", [param("options", obj)]),
         invoke("startSearch", [param("options", obj)]),
+        invoke("startImport", [param("options", obj)]),
         invoke("searchStatus", [param("options", obj)]),
         invoke("cancelSearch", [param("options", obj)]),
         invoke("importUrls", [param("options", obj)]),
@@ -116,6 +117,7 @@ window.__ModuleLoader__.load({
     };
 
     const REASON = {
+      mismatch: "书名不符",
       dead: "死链",
       error: "请求失败",
       unknown: "无法确认",
@@ -328,6 +330,7 @@ window.__ModuleLoader__.load({
       if (job.phase === "searching") return `搜索中 ${progress.queriesDone ?? 0}/${progress.totalQueries ?? "?"}`;
       if (job.phase === "probing") return `解析中 ${progress.probed ?? 0}/${progress.totalProbe ?? "?"}`;
       if (job.phase === "grouping") return "去重与排序中";
+      if (job.phase === "saving") return "保存结果中";
       return "准备中";
     }
 
@@ -341,6 +344,7 @@ window.__ModuleLoader__.load({
         return 25 + (progress.totalProbe ? (progress.probed / progress.totalProbe) * 70 : 0);
       }
       if (job.phase === "grouping") return 97;
+      if (job.phase === "saving") return 99;
       return 2;
     }
 
@@ -373,18 +377,19 @@ window.__ModuleLoader__.load({
       const mergedCount = Number(group.sourceCount) || (1 + duplicates.length);
       const meta = [
         group.domain,
+        !isNetdisk && url.includes("#") ? url.slice(url.indexOf("#"), url.indexOf("#") + 64) : "",
         mergedCount > 1 ? `合并 ${mergedCount} 条` : "",
         rep.searchPage ? "搜索页" : "",
       ].filter(Boolean).join(" · ");
       return h("div", { style: S.group },
         h("div", { style: S.groupHead },
           h(Badge, { kind: group.kind }),
-          h("span", { style: S.groupTitle }, work?.title || group.title || "未命名入口"),
+          h("span", { style: S.groupTitle }, group.title || work?.title || "未命名入口"),
           h("span", { style: S.platformMini }, group.platformName || group.domain || ""),
           h(StatusText, { status: rep.status }),
         ),
         h("div", { style: S.groupMeta },
-          h("span", { style: S.muted }, meta),
+          h("span", { style: { ...S.muted, overflowWrap: "anywhere" } }, meta),
           duplicates.length > 0
             ? h("button", { style: S.linkBtn, onClick: () => onToggle(group.groupId) },
                 expanded ? `收起 ${duplicates.length} 个镜像` : `${duplicates.length} 个镜像`,
@@ -659,6 +664,7 @@ window.__ModuleLoader__.load({
       const [result, setResult] = React.useState(null);
       const [job, setJob] = React.useState(null);
       const jobSeqRef = React.useRef(0);
+      const activeJob = React.useRef(null);
       const loadSeqRef = React.useRef(0);
       const blockQueue = React.useRef(Promise.resolve());
       const rulesChanged = React.useRef(false);
@@ -736,7 +742,9 @@ window.__ModuleLoader__.load({
       React.useEffect(() => () => {
         clearPollTimer();
         jobSeqRef.current += 1;
-      }, []);
+        const jobId = activeJob.current;
+        if (jobId) remote.cancelSearch(sessionId, { jobId }).catch(() => {});
+      }, [remote, sessionId]);
 
       const refreshHistory = async () => {
         try {
@@ -767,6 +775,7 @@ window.__ModuleLoader__.load({
           const value = unwrap(await remote.searchStatus(sessionId, { jobId }));
           if (seq !== jobSeqRef.current) return;
           const next = value.job;
+          if (next.status !== "running") activeJob.current = null;
           setJob(next);
           if (next.status === "running" && !rulesChanged.current && next.partial?.groups?.length) {
             const request = next.request || {};
@@ -800,6 +809,7 @@ window.__ModuleLoader__.load({
             setJob(null);
             await refreshHistory();
             if (record?.needsWork) flash("先确认是哪一本作品");
+            else if (next.kind === "import") flash(`已检查 ${record.stats?.probed ?? 0} 条链接`);
             else if ((record?.groups || []).length === 0) flash("没有可展示入口，已保留诊断");
             return;
           }
@@ -811,6 +821,8 @@ window.__ModuleLoader__.load({
           }
           if (next.status === "canceled") {
             clearPollTimer();
+            setResult(current => current?.partial ? null : current);
+            setJob(null);
             setBusy(false);
             flash("已取消");
             return;
@@ -827,14 +839,25 @@ window.__ModuleLoader__.load({
 
       const cancelRunning = async () => {
         if (!job?.jobId || job.status !== "running") return;
+        const seq = ++jobSeqRef.current;
         clearPollTimer();
         try {
-          unwrap(await remote.cancelSearch(sessionId, { jobId: job.jobId }));
+          const value = unwrap(await remote.cancelSearch(sessionId, { jobId: job.jobId }));
+          if (seq !== jobSeqRef.current) return;
+          if (value.job?.status !== "canceled") {
+            // It may already be saving or finished. Never report a false cancellation.
+            pollJob(job.jobId, seq);
+            return;
+          }
+          activeJob.current = null;
+          setJob(null);
+          setResult(current => current?.partial ? null : current);
+          setBusy(false);
           flash("已取消");
         } catch (reason) {
+          if (seq !== jobSeqRef.current) return;
           setError(String(reason?.message ?? reason));
-        } finally {
-          setBusy(false);
+          pollJob(job.jobId, seq);
         }
       };
 
@@ -844,19 +867,11 @@ window.__ModuleLoader__.load({
         return unwrap(await remote.history(sessionId, { action: "get", searchId: record.searchId })).search;
       };
 
-      const runSearch = async (overrideTitle) => {
+      const startJob = async (kind, input) => {
         if (busy) return;
+        const seq = ++jobSeqRef.current;
         rulesChanged.current = false;
         clearPollTimer();
-        const nextTitle = String(overrideTitle ?? title).trim();
-        if (!nextTitle && !protagonist.trim()) {
-          setError("至少给书名或主角名。");
-          return;
-        }
-        const seq = ++jobSeqRef.current;
-        if (job?.status === "running") {
-          try { unwrap(await remote.cancelSearch(sessionId, { jobId: job.jobId })); } catch { /* new search wins */ }
-        }
         setJob(null);
         setBusy(true);
         setError("");
@@ -864,26 +879,29 @@ window.__ModuleLoader__.load({
         setFilter("all");
         setExpanded({});
         try {
+          const previous = activeJob.current;
+          if (previous) {
+            await remote.cancelSearch(sessionId, { jobId: previous }).catch(() => {});
+            activeJob.current = null;
+          }
           const flags = {
             maxResults: Number(settings.maxResults) || 30,
             maxProbe: Number(settings.maxProbe) || 40,
-            officialFirst,
-            showMetadata,
-            showMedia,
-            showUnknown,
-            showUnverified,
+            officialFirst, showMetadata, showMedia, showUnknown, showUnverified,
           };
-          try { await saveSettings(flags); } catch { /* search can still run with defaults */ }
-          const started = unwrap(await remote.startSearch(sessionId, {
-            title: nextTitle,
-            author,
-            protagonist,
-            ...flags,
-          }));
+          if (kind === "search") {
+            try { await saveSettings(flags); } catch { /* use the supplied flags */ }
+          }
+          if (seq !== jobSeqRef.current) return;
+          const options = { ...input, ...flags };
+          const started = unwrap(kind === "import"
+            ? await remote.startImport(sessionId, options)
+            : await remote.startSearch(sessionId, options));
           if (seq !== jobSeqRef.current) {
-            try { unwrap(await remote.cancelSearch(sessionId, { jobId: started.jobId })); } catch { /* stale job */ }
+            await remote.cancelSearch(sessionId, { jobId: started.jobId }).catch(() => {});
             return;
           }
+          activeJob.current = started.jobId;
           setJob(started.job);
           pollJob(started.jobId, seq);
         } catch (reason) {
@@ -893,46 +911,27 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const runSearch = (overrideTitle) => {
+        const nextTitle = String(overrideTitle ?? title).trim();
+        if (!nextTitle && !author.trim() && !protagonist.trim()) {
+          setError("请给出书名、作者或主角名。");
+          return;
+        }
+        return startJob("search", { title: nextTitle, author, protagonist });
+      };
+
       const chooseWork = (candidate) => {
         setTitle(candidate.title);
         runSearch(candidate.title);
       };
 
-      const runImport = async () => {
-        rulesChanged.current = false;
-        const urls = pasteText.split(/[\s,，]+/).map((value) => value.trim()).filter(Boolean);
-        if (urls.length === 0) {
+      const runImport = () => {
+        const urls = pasteText.split(/[\s,，]+/).filter(Boolean);
+        if (!urls.length) {
           setError("先粘贴至少一个 URL。");
           return;
         }
-        jobSeqRef.current += 1;
-        clearPollTimer();
-        if (job?.status === "running") {
-          try { unwrap(await remote.cancelSearch(sessionId, { jobId: job.jobId })); } catch { /* import wins */ }
-        }
-        setJob(null);
-        setBusy(true);
-        setError("");
-        try {
-          const value = unwrap(await remote.importUrls(sessionId, {
-            urls,
-            title: title.trim() || "粘贴链接",
-            maxProbe: Number(settings.maxProbe) || 40,
-            showMetadata,
-            showMedia,
-            showUnknown,
-            showUnverified,
-          }));
-          setResult(await currentView(value));
-          setFilter("all");
-          setExpanded({});
-          await refreshHistory();
-          flash(`已检查 ${value.stats?.candidates ?? urls.length} 条链接`);
-        } catch (reason) {
-          setError(String(reason?.message ?? reason));
-        } finally {
-          setBusy(false);
-        }
+        return startJob("import", { urls, title: title.trim() || "粘贴链接" });
       };
 
       const refreshView = async () => {
@@ -1078,6 +1077,7 @@ window.__ModuleLoader__.load({
           setResult(value.search);
           setTitle(value.search?.work?.title || "");
           setAuthor(value.search?.work?.author || "");
+          setProtagonist(value.search?.work?.protagonists?.[0] || "");
           setFilter("all");
           setShowHistory(false);
         } catch (reason) {
@@ -1136,7 +1136,7 @@ window.__ModuleLoader__.load({
             h("div", { style: subtitleStyle }, "按最终平台去重；动漫/漫画/视频/百科默认过滤"),
           ),
           h("div", { style: S.row },
-            result && !result.needsWork ? h("button", { style: S.ghost, onClick: exportResult }, "导出") : null,
+            result?.searchId ? h("button", { style: S.ghost, onClick: exportResult }, "导出") : null,
             h("button", { style: S.ghost, onClick: () => setShowSettings(true) }, "底色"),
             h("button", { style: S.ghost, disabled: busy, onClick: () => setShowHistory((value) => !value) }, showHistory ? "收起历史" : "历史"),
           ),
@@ -1147,7 +1147,7 @@ window.__ModuleLoader__.load({
         h("div", { style: S.card },
           h("input", {
             style: S.input,
-            placeholder: "书名，例如：斗罗大陆（主角名点「高级」）",
+            placeholder: "书名（按作者或主角找书请点「高级」）",
             value: title,
             onChange: (event) => setTitle(event.target.value),
             onKeyDown: (event) => { if (event.key === "Enter") runSearch(); },
@@ -1156,7 +1156,8 @@ window.__ModuleLoader__.load({
             h("button", { style: S.primary, disabled: busy, onClick: () => runSearch() }, busy ? "检索中…" : "找书"),
             h("button", { style: S.ghost, onClick: () => setShowAdvanced((value) => !value) }, showAdvanced ? "收起高级" : "高级"),
             h("button", { style: S.ghost, onClick: () => setShowSettings((value) => !value) }, showSettings ? "收起管理" : "筛选/管理"),
-            busy && job?.status === "running" ? h("button", { style: S.danger, onClick: cancelRunning }, "取消") : null,
+            busy && job?.status === "running" && job.phase !== "saving"
+              ? h("button", { style: S.danger, onClick: cancelRunning }, "取消") : null,
           ),
           showAdvanced
             ? h("div", { style: { ...S.row, marginTop: 5 } },
@@ -1221,8 +1222,8 @@ window.__ModuleLoader__.load({
         result?.needsWork
           ? h("div", { style: S.card },
               h("div", { style: { fontWeight: 650, marginBottom: 4 } }, "先确认是哪一本"),
-              h("div", { style: { ...S.muted, marginBottom: 6 } }, `按「${result.query?.protagonist || "主角名"}」找到这些候选，点一本再整理链接。`),
-              (result.workCandidates || []).map((candidate) => h("div", { key: candidate.url, style: { padding: "5px 0", borderTop: "1px dashed var(--dsw-alias-border-l1, #eee)" } },
+              h("div", { style: { ...S.muted, marginBottom: 6 } }, `按「${[result.query?.author, result.query?.protagonist].filter(Boolean).join("、")}」找到这些候选，点一本再整理链接。`),
+              (result.workCandidates || []).map((candidate) => h("div", { key: candidate.title, style: { padding: "5px 0", borderTop: "1px dashed var(--dsw-alias-border-l1, #eee)" } },
                 h("div", { style: { fontWeight: 600 } }, candidate.title),
                 candidate.snippet ? h("div", { style: S.muted }, candidate.snippet) : null,
                 h("button", { style: { ...S.primary, marginTop: 4 }, onClick: () => chooseWork(candidate) }, "用这本"),
@@ -1299,7 +1300,7 @@ window.__ModuleLoader__.load({
 
         !result && !busy
           ? h("div", { style: S.empty },
-              h("div", null, "输入书名或主角名，开始整理链接。"),
+              h("div", null, "输入书名、作者或主角名，开始整理链接。"),
               h("div", { style: { marginTop: 4 } }, "只整理公开搜索结果，不抓正文；动漫/漫画/视频/百科默认过滤。"),
             )
           : null,
