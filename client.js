@@ -96,24 +96,24 @@ window.__ModuleLoader__.load({
     ];
 
     const KIND = {
-      official: { label: "官方", color: "#2f7d5b", bg: "rgba(47,125,91,.12)" },
-      aggregator: { label: "中转", color: "#3f6f9f", bg: "rgba(63,111,159,.12)" },
-      "third-party": { label: "第三方", color: "#7a6a54", bg: "rgba(122,106,84,.12)" },
-      metadata: { label: "资料", color: "#6f5f8a", bg: "rgba(111,95,138,.12)" },
-      media: { label: "媒体", color: "#8a5f7a", bg: "rgba(138,95,122,.12)" },
-      "external-storage": { label: "网盘", color: "#4f7d8a", bg: "rgba(79,125,138,.12)" },
+      official: { label: "官方" },
+      aggregator: { label: "中转" },
+      "third-party": { label: "第三方" },
+      metadata: { label: "资料" },
+      media: { label: "媒体" },
+      "external-storage": { label: "网盘" },
     };
 
     const STATUS = {
-      openable: { label: "可打开", color: "#2f7d5b", hint: "页面可正常访问" },
-      "login-wall": { label: "登录墙", color: "#a97820", hint: "页面要求登录；不是死链" },
-      restricted: { label: "访问受限", color: "#a97820", hint: "401/403 访问受限；不代表链接失效" },
-      paywall: { label: "付费", color: "#b26032", hint: "页面提示付费；本工具不绕过付费" },
-      "rate-limited": { label: "限流", color: "#8a8f8a", hint: "站点限流；可稍后重查" },
-      external: { label: "外部", color: "#4f7d8a", hint: "外部网盘/资源入口" },
-      unknown: { label: "未知", color: "#8a8f8a", hint: "页面信息不足，未分类" },
-      dead: { label: "死链", color: "#b34a3f", hint: "404/410 或页面明确不存在" },
-      error: { label: "未验证", color: "#b34a3f", hint: "探测失败/超时/反爬；浏览器可能能打开，不代表死链" },
+      openable: { label: "可打开", hint: "页面可正常访问" },
+      "login-wall": { label: "登录墙", hint: "页面要求登录；不是死链" },
+      restricted: { label: "访问受限", hint: "401/403 访问受限；不代表链接失效" },
+      paywall: { label: "付费", hint: "页面提示付费；本工具不绕过付费" },
+      "rate-limited": { label: "限流", hint: "站点限流；可稍后重查" },
+      external: { label: "外部", hint: "外部网盘/资源入口" },
+      unknown: { label: "未知", hint: "页面信息不足，未分类" },
+      dead: { label: "死链", hint: "404/410 或页面明确不存在" },
+      error: { label: "未验证", hint: "探测失败/超时/反爬；浏览器可能能打开，不代表死链" },
     };
 
     const REASON = {
@@ -127,166 +127,139 @@ window.__ModuleLoader__.load({
       blocked: "黑名单",
     };
 
+    // Keep styling within the plugin. The user's background is independent of the host theme.
+    const palette = dark => dark ? {
+      "--nf-ink": "#f3f6f5", "--nf-dim": "#b7c5c2", "--nf-line": "#43514e",
+      "--nf-paper": "#202b2a", "--nf-soft": "#293634", "--nf-accent": "#86ddbf",
+      "--nf-tint": "#203f36", "--nf-warn": "#ffc486", "--nf-red": "#ffaba5",
+    } : {
+      "--nf-ink": "#20312e", "--nf-dim": "#566963", "--nf-line": "#d8dfdc",
+      "--nf-paper": "#ffffff", "--nf-soft": "#f3f6f4", "--nf-accent": "#12634f",
+      "--nf-tint": "#e3f3ec", "--nf-warn": "#8c5011", "--nf-red": "#ab3930",
+    };
+    const sheet = `
+      .nf-panel *, .nf-panel { box-sizing: border-box; }
+      .nf-panel button, .nf-panel input, .nf-panel textarea, .nf-panel select {
+        font: inherit; min-width: 0; max-width: 100%; line-height: 1.45; accent-color: #146d58;
+      }
+      .nf-panel button { transition: box-shadow .14s, filter .14s; }
+      .nf-panel button:not(:disabled):hover {
+        box-shadow: inset 0 0 0 1px var(--nf-accent); filter: brightness(.96);
+      }
+      .nf-panel button:not(:disabled):active { filter: brightness(.88); }
+      .nf-panel button:disabled { cursor: default !important; opacity: .55; }
+      .nf-panel :is(input,textarea,select,button):focus-visible {
+        outline: 2px solid var(--nf-accent); outline-offset: 1px;
+      }
+      .nf-panel :is(input,textarea)::placeholder { color: var(--nf-dim); opacity: .88; }
+      .nf-panel input[type=checkbox] { width:15px; height:15px; margin:0; flex:none; }
+      .nf-panel label:has(input[type=checkbox]) { cursor:pointer; min-height:30px; }
+      .nf-panel label:has(input[type=checkbox]):hover { color:var(--nf-accent); }
+      .nf-panel svg { flex:none; }
+    `;
+    const line = "1px solid var(--nf-line)";
+    const row = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" };
+    const card = { border: line, background: "var(--nf-paper)", borderRadius: 12, padding: 12, marginBottom: 10 };
+    const input = {
+      width: "100%", padding: "8px 10px", border: line, borderRadius: 8,
+      background: "var(--nf-paper)", color: "var(--nf-ink)", fontSize: 13,
+    };
+    const ghost = {
+      ...row, display: "inline-flex", flexWrap: "nowrap", justifyContent: "center", minHeight: 31,
+      background: "var(--nf-paper)", border: line, color: "var(--nf-ink)", padding: "5px 9px",
+      borderRadius: 7, fontSize: 12, cursor: "pointer", fontWeight: 500,
+    };
+    const active = { ...ghost, color: "var(--nf-accent)", background: "var(--nf-tint)", border: "1px solid var(--nf-accent)" };
+    const muted = { fontSize: 12, color: "var(--nf-dim)" };
     const S = {
       root: {
-        height: "100%", overflow: "auto", padding: "12px 12px 24px",
-        color: "var(--dsw-alias-label-primary, #292f2b)",
-        background: "var(--dsw-alias-bg-l0, #faf9f6)",
-        fontSize: 12, lineHeight: 1.55,
+        height: "100%", minHeight: 0, minWidth: 0, overflow: "auto", padding: "12px 12px 24px",
+        font: '13px/1.55 system-ui, "Microsoft YaHei", sans-serif', color: "var(--nf-ink)",
+        overflowWrap: "anywhere", overscrollBehavior: "contain", scrollPadding: "42px 0 12px",
       },
-      head: { display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, marginBottom: 10 },
-      title: { fontSize: 15, fontWeight: 700, letterSpacing: 0.2 },
-      subtitle: { fontSize: 10.5, color: "var(--dsw-alias-label-tertiary, #8d928b)" },
-      card: {
-        border: "1px solid var(--dsw-alias-border-l1, #e5e4de)",
-        background: "var(--dsw-alias-bg-l1, #fff)",
-        borderRadius: 10, padding: 10, marginBottom: 9,
-      },
-      row: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" },
-      input: {
-        width: "100%", boxSizing: "border-box", padding: "7px 9px", fontSize: 12,
-        border: "1px solid var(--dsw-alias-border-l1, #dedcd5)", borderRadius: 7,
-        background: "var(--dsw-alias-bg-l1, #fff)",
-        color: "var(--dsw-alias-label-primary, #292f2b)", outline: "none",
-      },
-      smallInput: {
-        width: 64, padding: "4px 6px", fontSize: 11,
-        border: "1px solid var(--dsw-alias-border-l1, #dedcd5)", borderRadius: 6,
-        background: "var(--dsw-alias-bg-l1, #fff)",
-        color: "var(--dsw-alias-label-primary, #292f2b)",
-      },
-      select: {
-        width: 112, padding: "4px 5px", fontSize: 10.5,
-        border: "1px solid var(--dsw-alias-border-l1, #dedcd5)", borderRadius: 6,
-        background: "var(--dsw-alias-bg-l1, #fff)",
-        color: "var(--dsw-alias-label-primary, #292f2b)",
-      },
-      colorGrid: {
-        display: "grid", gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
-        gap: 4, marginBottom: 4,
-      },
-      swatch: {
-        width: "100%", height: 18, padding: 0, borderRadius: 5, cursor: "pointer",
-        border: "1px solid rgba(0,0,0,.12)",
-      },
-      swatchOn: {
-        outline: "2px solid #2f7d5b", outlineOffset: 1,
-      },
-      colorInput: {
-        width: 34, height: 24, padding: 0, border: "1px solid var(--dsw-alias-border-l1, #dedcd5)",
-        borderRadius: 5, background: "transparent", cursor: "pointer",
-      },
-      textarea: {
-        width: "100%", boxSizing: "border-box", minHeight: 68, resize: "vertical",
-        padding: "6px 8px", fontSize: 11, lineHeight: 1.5,
-        border: "1px solid var(--dsw-alias-border-l1, #dedcd5)", borderRadius: 7,
-        background: "var(--dsw-alias-bg-l1, #fff)",
-        color: "var(--dsw-alias-label-primary, #292f2b)", outline: "none",
-      },
-      primary: {
-        border: "1px solid rgba(47,125,91,.35)", background: "rgba(47,125,91,.12)",
-        color: "#2f7d5b", borderRadius: 7, padding: "6px 11px", fontSize: 11.5,
-        fontWeight: 600, cursor: "pointer",
-      },
-      ghost: {
-        border: "1px solid var(--dsw-alias-border-l1, #e0ded7)", background: "transparent",
-        color: "var(--dsw-alias-label-secondary, #5f665f)", borderRadius: 6,
-        padding: "3px 7px", fontSize: 10.5, cursor: "pointer",
-      },
-      danger: {
-        border: "1px solid rgba(179,74,63,.3)", background: "rgba(179,74,63,.08)",
-        color: "#b34a3f", borderRadius: 6, padding: "3px 7px", fontSize: 10.5, cursor: "pointer",
-      },
-      tab: {
-        border: "1px solid var(--dsw-alias-border-l1, #e0ded7)", background: "transparent",
-        color: "var(--dsw-alias-label-secondary, #5f665f)", borderRadius: 999,
-        padding: "2px 8px", fontSize: 10.5, cursor: "pointer",
-      },
-      tabOn: {
-        border: "1px solid rgba(47,125,91,.35)", background: "rgba(47,125,91,.12)",
-        color: "#2f7d5b", borderRadius: 999, padding: "2px 8px",
-        fontSize: 10.5, fontWeight: 600, cursor: "pointer",
-      },
-      badge: {
-        display: "inline-flex", alignItems: "center", borderRadius: 999,
-        padding: "1px 6px", fontSize: 10, fontWeight: 600, lineHeight: 1.7,
-      },
-      group: {
-        border: "1px solid var(--dsw-alias-border-l1, #e5e4de)",
-        background: "var(--dsw-alias-bg-l1, #fff)", borderRadius: 10,
-        padding: 9, marginBottom: 8,
-      },
-      groupHead: { display: "flex", alignItems: "center", gap: 5, flexWrap: "nowrap", marginBottom: 2 },
-      groupTitle: { flex: 1, minWidth: 0, fontSize: 12, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-      groupMeta: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 5, minWidth: 0, marginTop: 1 },
-      platformMini: {
-        maxWidth: 88, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-        fontSize: 9.5, color: "var(--dsw-alias-label-tertiary, #8d928b)",
-        background: "rgba(122,106,84,.08)", borderRadius: 999, padding: "0 5px",
-      },
-      linkBtn: {
-        border: 0, background: "transparent", color: "#3f6f9f", cursor: "pointer",
-        padding: 0, fontSize: 10, whiteSpace: "nowrap",
-      },
-      details: { marginLeft: "auto" },
-      detailsSummary: {
-        cursor: "pointer", fontSize: 10.5, color: "var(--dsw-alias-label-tertiary, #8d928b)",
-        listStyle: "none",
-      },
-      filteredBar: {
-        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6,
-        padding: "5px 8px", marginTop: 3, borderRadius: 7,
-        background: "rgba(122,106,84,.07)", border: "1px dashed var(--dsw-alias-border-l1, #e5e4de)",
-      },
-      domain: { fontSize: 10.5, color: "var(--dsw-alias-label-tertiary, #8d928b)" },
-      url: { fontSize: 10, color: "var(--dsw-alias-label-tertiary, #8d928b)", wordBreak: "break-all" },
-      provenance: {
-        fontSize: 9.5, color: "var(--dsw-alias-label-tertiary, #8d928b)",
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-        wordBreak: "break-all", lineHeight: 1.45,
-      },
-      muted: { fontSize: 10.5, color: "var(--dsw-alias-label-tertiary, #8d928b)" },
+      head: { ...row, justifyContent: "space-between", marginBottom: 12 },
+      title: { ...row, fontSize: 16, fontWeight: 700 },
+      card, row, input, ghost, muted, active,
+      smallInput: { ...input, width: 72, padding: "5px 6px" },
+      select: { ...input, width: "auto", padding: "5px 6px", fontSize: 12 },
+      colorGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(27px, 1fr))", gap: 6, marginBottom: 9 },
+      swatch: { height: 27, borderRadius: 7, cursor: "pointer", border: "1px solid #0002" },
+      swatchOn: { boxShadow: "0 0 0 2px var(--nf-accent)" },
+      colorInput: { width: 38, height: 30, padding: 1, border: line, borderRadius: 5, cursor: "pointer" },
+      textarea: { ...input, minHeight: 105, resize: "vertical", fontSize: 12 },
+      primary: { ...ghost, background: "#106753", border: "1px solid #106753", color: "#fff", fontWeight: 600 },
+      danger: { ...ghost, color: "var(--nf-red)" },
+      tab: { ...ghost, borderRadius: 16, padding: "4px 9px" },
+      tabOn: { ...active, borderRadius: 16, padding: "4px 9px" },
+      badge: { display: "inline-flex", borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600 },
+      group: { ...card, padding: "11px 12px 9px" },
+      groupHead: { ...row, marginBottom: 5 },
+      groupTitle: { fontSize: 14, fontWeight: 650, lineHeight: 1.45 },
+      groupMeta: { ...row, ...muted, justifyContent: "space-between", marginTop: 2 },
+      linkBtn: { ...ghost, background: "transparent", border: "1px solid transparent", color: "var(--nf-accent)", padding: "4px 6px" },
+      url: { ...muted, wordBreak: "break-all", userSelect: "text" },
+      provenance: { ...muted, wordBreak: "break-all", userSelect: "text", marginBottom: 4 },
       notice: {
-        position: "sticky", top: 0, zIndex: 3, marginBottom: 8, padding: "5px 8px",
-        borderRadius: 7, background: "rgba(47,125,91,.12)", color: "#2f7d5b", fontSize: 11,
+        position: "absolute", right: 0, maxWidth: "100%", top: 3, padding: "7px 10px", boxShadow: "0 1px 8px #001a1220",
+        background: "var(--nf-tint)", color: "var(--nf-accent)", borderRadius: 7, fontSize: 12, pointerEvents: "none",
       },
-      error: {
-        marginBottom: 8, padding: "6px 8px", borderRadius: 7,
-        background: "rgba(179,74,63,.09)", color: "#a33f34", fontSize: 11,
-      },
-      chip: {
-        display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 6px",
-        borderRadius: 999, background: "rgba(122,106,84,.10)", color: "#6f6252", fontSize: 10.5,
-      },
-      chipX: { border: 0, background: "transparent", color: "#8a7b66", cursor: "pointer", padding: 0, fontSize: 11 },
-      grid: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "3px 8px" },
-      platformGrid: { display: "flex", flexWrap: "wrap", gap: 3 },
-      platformStrip: {
-        border: "1px solid var(--dsw-alias-border-l1, #e5e4de)",
-        background: "var(--dsw-alias-bg-l1, #fff)",
-        borderRadius: 10, padding: "6px 8px", marginBottom: 8,
-      },
-      stripTitle: { fontSize: 10.5, fontWeight: 650 },
-      sectionLabel: { fontSize: 10.5, fontWeight: 650, marginBottom: 4 },
-      platformTag: {
-        display: "inline-flex", alignItems: "center", gap: 3, minWidth: 0,
-        border: "1px solid var(--dsw-alias-border-l1, #e0ded7)", borderRadius: 999,
-        padding: "1px 5px", fontSize: 9.5, lineHeight: 1.6, cursor: "pointer",
-        color: "var(--dsw-alias-label-secondary, #5f665f)",
-      },
-      platformTagBlocked: {
-        borderColor: "rgba(179,74,63,.35)", background: "rgba(179,74,63,.08)", color: "#a33f34",
-      },
-      check: { display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10.5, color: "var(--dsw-alias-label-secondary, #5f665f)" },
-      empty: { padding: "18px 10px", textAlign: "center", color: "var(--dsw-alias-label-tertiary, #8d928b)", fontSize: 11.5 },
-      hr: { border: 0, borderTop: "1px dashed var(--dsw-alias-border-l1, #e5e4de)", margin: "8px 0" },
-      progressTrack: {
-        height: 5, borderRadius: 999, background: "rgba(47,125,91,.12)", overflow: "hidden", marginTop: 7,
-      },
-      progressBar: {
-        height: "100%", borderRadius: 999, background: "#2f7d5b", transition: "width .25s ease",
-      },
+      error: { ...card, color: "var(--nf-red)", border: "1px solid currentColor", padding: "8px 10px" },
+      chip: { ...row, display: "inline-flex", maxWidth: "100%", padding: "2px 7px", borderRadius: 8, background: "var(--nf-soft)", fontSize: 12 },
+      chipX: { ...ghost, background: "transparent", color: "var(--nf-red)", border: 0, padding: "2px 5px", minHeight: 27 },
+      hr: { borderTop: line, margin: "12px 0" },
+      sectionLabel: { fontSize: 13, fontWeight: 650, marginBottom: 6 },
+      platformGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(111px,1fr))", gap: 6 },
+      platformTag: { ...row, flexWrap: "nowrap", border: line, borderRadius: 7, padding: "5px 7px", fontSize: 12 },
+      platformTagBlocked: { border: "1px solid var(--nf-red)", color: "var(--nf-red)" },
+      check: { ...row, gap: 5, fontSize: 12 },
+      empty: { ...card, ...muted, padding: "16px", textAlign: "center" },
+      progressTrack: { height: 5, borderRadius: 8, background: "var(--nf-line)", overflow: "hidden", marginTop: 6 },
+      progressBar: { height: "100%", background: "var(--nf-accent)", transition: "width .25s ease" },
     };
+
+    const paths = {
+      book: "M12 6Q7 3 2 5v14q5-2 10 1 2-1 4-1M12 6q5-3 10-1v4M12 6v14 M21 14a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M20 17l3 3",
+      search: "M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5",
+      history: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2",
+      settings: "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+      link: "M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2",
+      open: "M14 4h6v6m0-6L10 14M10 5H5q-1 0-1 1v13q0 1 1 1h13q1 0 1-1v-5",
+      copy: "M8 9h12v12H8zM4 15V4h11",
+      down: "m6 9 6 6 6-6",
+      up: "m6 15 6-6 6 6",
+      close: "M6 6l12 12M6 18 18 6",
+    };
+    function icon(name, size = 15) {
+      return h("svg", { viewBox: "0 0 24 24", width: size, height: size, fill: "none", stroke: "currentColor",
+        strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+        h("path", { d: paths[name] }));
+    }
+
+    function Books() {
+      return h("svg", { width: 92, height: 74, viewBox: "0 0 92 74", fill: "none", "aria-hidden": true,
+        style: { float: "right", marginLeft: 8 } },
+        h("circle", { cx: 46, cy: 36, r: 32, fill: "var(--nf-tint)" }),
+        h("path", { d: "M10 62H84", stroke: "var(--nf-accent)", strokeWidth: 2, strokeLinecap: "round" }),
+        h("rect", { x: 18, y: 20, width: 13, height: 41, rx: 2, fill: "#347967" }),
+        h("rect", { x: 33, y: 12, width: 14, height: 49, rx: 2, fill: "#164c42" }),
+        h("path", { d: "M21 26h7m-7 4h7m-7 24h7m9-34h6m-6 32h6m-6 3h6", stroke: "#bce7d8", strokeWidth: 1.5 }),
+        h("g", { transform: "rotate(-17 65 60)" },
+          h("rect", { x: 59, y: 19, width: 13, height: 42, rx: 2, fill: "#d89a50" }),
+          h("path", { d: "M62 24h7m-7 5h7m-7 25h7", stroke: "#fff4d7", strokeWidth: 1.5 })),
+        h("circle", { cx: 60, cy: 39, r: 12, fill: "#effaf8", fillOpacity: .85, stroke: "#285e54", strokeWidth: 3 }),
+        h("path", { d: "M69 48l11 11", stroke: "#285e54", strokeWidth: 5, strokeLinecap: "round" }),
+        h("path", { d: "M54 38q0-4 5-5", stroke: "#8cb7ae", strokeWidth: 2, strokeLinecap: "round" }),
+      );
+    }
+
+    function submitOnEnter(action) {
+      return event => {
+        if (event.key !== "Enter" || event.nativeEvent?.isComposing || event.keyCode === 229) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) action();
+      };
+    }
 
     function unwrap(result) {
       if (result === null || typeof result !== "object" || !("ok" in result)) return result;
@@ -359,16 +332,19 @@ window.__ModuleLoader__.load({
     }
 
     function Badge({ kind }) {
-      const meta = KIND[kind] || KIND["third-party"];
-      return h("span", { style: { ...S.badge, color: meta.color, background: meta.bg } }, meta.label);
+      const official = kind === "official";
+      return h("span", { style: { ...S.badge, color: official ? "var(--nf-accent)" : "var(--nf-dim)",
+        background: official ? "var(--nf-tint)" : "var(--nf-soft)" } }, (KIND[kind] || KIND["third-party"]).label);
     }
 
     function StatusText({ status }) {
       const meta = STATUS[status] || STATUS.error;
-      return h("span", { style: { fontSize: 10, color: meta.color, fontWeight: 600 }, title: meta.hint }, meta.label);
+      const color = status === "openable" ? "var(--nf-accent)" : status === "dead" ? "var(--nf-red)" : "var(--nf-warn)";
+      return h("span", { style: { fontSize: 12, color, fontWeight: 600, marginLeft: "auto" }, title: meta.hint }, meta.label);
     }
 
-    function GroupCard({ group, work, expanded, onToggle, onOpen, onRecheck, onBlockPlatform, onBlockDomain, onBlockGroup }) {
+    function GroupCard({ group, work, expanded, onToggle, onOpen, onRecheck, onBlockPlatform, onBlockDomain, onBlockGroup, busy, onCopy }) {
+      const [details, setDetails] = React.useState(false);
       const [revealed, setRevealed] = React.useState(false);
       const isNetdisk = group.kind === "external-storage";
       const rep = group.representative || {};
@@ -381,108 +357,82 @@ window.__ModuleLoader__.load({
         mergedCount > 1 ? `合并 ${mergedCount} 条` : "",
         rep.searchPage ? "搜索页" : "",
       ].filter(Boolean).join(" · ");
-      return h("div", { style: S.group },
+      const shown = !isNetdisk || revealed;
+      return h("article", { style: S.group },
         h("div", { style: S.groupHead },
           h(Badge, { kind: group.kind }),
-          h("span", { style: S.groupTitle }, group.title || work?.title || "未命名入口"),
-          h("span", { style: S.platformMini }, group.platformName || group.domain || ""),
+          group.platformName && h("strong", { style: { fontSize: 12 } }, group.platformName),
           h(StatusText, { status: rep.status }),
         ),
+        h("div", { style: S.groupTitle }, group.title || work?.title || "未命名入口"),
         h("div", { style: S.groupMeta },
-          h("span", { style: { ...S.muted, overflowWrap: "anywhere" } }, meta),
-          duplicates.length > 0
-            ? h("button", { style: S.linkBtn, onClick: () => onToggle(group.groupId) },
-                expanded ? `收起 ${duplicates.length} 个镜像` : `${duplicates.length} 个镜像`,
-              )
-            : null,
+          h("span", null, meta),
+          shown && duplicates.length > 0 && h("button", {
+            style: S.linkBtn, "aria-expanded": expanded, onClick: () => onToggle(group.groupId),
+          }, `${expanded ? "收起" : "查看"} ${duplicates.length} 个镜像`),
         ),
-        h("div", { style: { ...S.row, marginTop: 5 } },
-          isNetdisk
-            ? h("button", { style: S.ghost, onClick: () => setRevealed((value) => !value) }, revealed ? "收起链接" : "显示链接")
-            : h("button", { style: S.primary, onClick: () => onOpen(url) }, "打开"),
-          h("details", { style: S.details },
-            h("summary", { style: S.detailsSummary }, "更多"),
-            h("div", { style: { marginTop: 3 } },
-              h("div", { style: S.provenance }, `最终：${url}`),
-              rep.inputUrl && rep.inputUrl !== url
-                ? h("div", { style: S.provenance }, `原始：${rep.inputUrl}`)
-                : null,
-              Array.isArray(group.sources) && group.sources.length > 1
-                ? h("div", { style: S.provenance }, `合并来源：${group.sources.slice(0, 3).join(" · ")}${group.sources.length > 3 ? ` 等 ${group.sources.length} 个` : ""}`)
-                : null,
-            ),
-            h("div", { style: { ...S.row, marginTop: 4 } },
-              !isNetdisk ? h("button", { style: S.ghost, onClick: () => onRecheck(group.groupId) }, "重查") : null,
-              group.platformId ? h("button", { style: S.ghost, onClick: () => onBlockPlatform(group.platformId) }, "屏蔽平台") : null,
-              group.domain ? h("button", { style: S.ghost, onClick: () => onBlockDomain(group.domain) }, "屏蔽此站") : null,
-              group.groupKey ? h("button", { style: S.ghost, onClick: () => onBlockGroup(group.groupKey) }, "屏蔽入口") : null,
-            ),
+        shown && expanded && duplicates.map((item, index) => h("div", {
+          key: `${item.finalUrl}-${index}`, style: { padding: "5px 0", borderTop: line },
+        },
+          h("div", { style: S.url }, item.finalUrl),
+          h("div", { style: S.row }, h(StatusText, { status: item.status }),
+            h("button", { style: S.linkBtn, onClick: () => onOpen(item.finalUrl) }, "打开镜像")),
+        )),
+        isNetdisk && revealed && h("div", { style: S.url }, "外部网盘，请注意文件安全与版权。", h("div", null, url)),
+        h("div", { style: { ...row, marginTop: 8 } },
+          isNetdisk && h("button", { style: S.ghost, "aria-expanded": revealed, onClick: () => setRevealed(v => !v) },
+            revealed ? "收起链接" : "显示链接"),
+          shown && h("button", { style: S.primary, onClick: () => onOpen(url) }, icon("open"), "打开"),
+          !isNetdisk && h("button", { style: S.ghost, title: "复制书名、来源、网址和访问状态，可粘贴给 AI 核对",
+            onClick: () => onCopy(group) }, icon("copy"), "复制线索"),
+          shown && h("button", { style: { ...S.linkBtn, marginLeft: "auto" }, "aria-expanded": details,
+            onClick: () => setDetails(value => !value) }, "更多", icon(details ? "up" : "down", 13)),
+        ),
+        shown && details && h("div", { style: { marginTop: 8, borderTop: line, paddingTop: 8 } },
+          h("div", { style: S.provenance }, `最终：${url}`),
+          rep.inputUrl && rep.inputUrl !== url && h("div", { style: S.provenance }, `原始：${rep.inputUrl}`),
+          group.sources?.length > 1 && h("div", { style: S.provenance },
+            `合并来源：${group.sources.slice(0, 3).join(" · ")}${group.sources.length > 3 ? ` 等 ${group.sources.length} 个` : ""}`),
+          h("div", { style: { ...row, marginTop: 6 } },
+            !isNetdisk && h("button", { style: S.ghost, disabled: busy, onClick: () => onRecheck(group.groupId) }, "重查"),
+            group.platformId && h("button", { style: S.ghost, onClick: () => onBlockPlatform(group.platformId) }, "屏蔽平台"),
+            group.domain && h("button", { style: S.ghost, onClick: () => onBlockDomain(group.domain) }, "屏蔽此站"),
+            group.groupKey && h("button", { style: S.ghost, onClick: () => onBlockGroup(group.groupKey) }, "屏蔽入口"),
           ),
         ),
-        isNetdisk && revealed
-          ? h("div", { style: { ...S.muted, marginTop: 4 } },
-              h("div", null, "外部网盘，注意文件安全与版权。"),
-              h("div", { style: S.url }, url),
-              h("button", { style: { ...S.primary, marginTop: 5 }, onClick: () => onOpen(url) }, "打开链接"),
-            )
-          : null,
-        expanded
-          ? h("div", { style: { marginTop: 4 } },
-              duplicates.map((item, index) => h("div", { key: `${item.finalUrl}-${index}`, style: { padding: "3px 0", borderTop: "1px dashed var(--dsw-alias-border-l1, #eee)" } },
-                h("div", { style: S.url }, item.finalUrl),
-                h("div", { style: S.muted }, `${STATUS[item.status]?.label || item.status}${item.via ? ` · ${item.via}` : ""}`),
-              )),
-            )
-          : null,
       );
     }
 
     function FilteredList({ items, onOpen, onBlockDomain }) {
       if (!items.length) return h("div", { style: S.empty }, "没有已过滤项。");
-      return h("div", null,
-        h("div", { style: { ...S.muted, marginBottom: 6 } }, "这些是本次搜索被过滤的页面；可以直接打开，或屏蔽域名。"),
-        items.map((item, index) => h("div", { key: `${item.url}-${index}`, style: S.group },
-          h("div", { style: S.groupHead },
-            h("span", { style: { ...S.badge, color: "#7a6a54", background: "rgba(122,106,84,.12)" } }, REASON[item.reason] || item.reason),
-            h("span", { style: S.groupTitle }, item.title || item.domain || "未命名"),
-            h(StatusText, { status: item.status }),
-            h("span", { style: S.domain }, item.domain),
-          ),
-          h("div", { style: S.url }, item.url),
-          item.via ? h("div", { style: S.muted }, item.via) : null,
-          h("div", { style: { ...S.row, marginTop: 5 } },
-            h("button", { style: S.ghost, onClick: () => onOpen(item.url) }, "打开"),
-            item.domain ? h("button", { style: S.ghost, onClick: () => onBlockDomain(item.domain) }, "屏蔽此站") : null,
-          ),
-        )),
-      );
+      return h("div", null, items.map((item, index) => h("article", { key: `${item.url}-${index}`, style: S.group },
+        h("div", { style: S.groupHead },
+          h("strong", null, REASON[item.reason] || item.reason),
+          h(StatusText, { status: item.status }),
+        ),
+        h("div", { style: S.groupTitle }, item.title || item.domain || "未命名"),
+        h("div", { style: S.url }, item.url),
+        item.via && h("div", { style: S.muted }, item.via),
+        h("div", { style: { ...row, marginTop: 6 } },
+          h("button", { style: S.ghost, onClick: () => onOpen(item.url) }, "打开"),
+          item.domain && h("button", { style: S.ghost, onClick: () => onBlockDomain(item.domain) }, "屏蔽此站"),
+        ),
+      )));
     }
 
     function PlatformChips({ platforms, blocklist, onToggle }) {
-      const official = (platforms || []).filter((item) => item && item.kind === "official");
       const blocked = new Set(blocklist.blockedPlatforms || []);
-      return h("div", { style: S.platformStrip },
-        h("div", { style: { ...S.row, justifyContent: "space-between" } },
-          h("span", { style: S.stripTitle }, "屏蔽平台"),
-          h("span", { style: S.muted }, "勾选 = 屏蔽"),
-        ),
-        h("div", { style: S.platformGrid },
-          official.map((item) => {
-            const active = blocked.has(item.platformId);
-            return h("label", {
-              key: item.platformId,
-              title: `域名：${(item.domains || []).join(", ")}`,
-              style: { ...S.platformTag, ...(active ? S.platformTagBlocked : {}) },
-            },
-              h("input", {
-                type: "checkbox",
-                checked: active,
-                onChange: (event) => onToggle(item.platformId, event.target.checked),
-              }),
-              h("span", { style: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, item.name),
-            );
-          }),
-        ),
+      return h("div", null,
+        h("div", { style: S.sectionLabel }, "屏蔽平台"),
+        h("p", { style: { ...muted, margin: "0 0 8px" } }, "勾选后隐藏该平台，取消勾选即可恢复。"),
+        h("div", { style: S.platformGrid }, platforms.filter(item => item?.kind === "official").map(item => {
+          const active = blocked.has(item.platformId);
+          return h("label", { key: item.platformId, title: (item.domains || []).join(", "),
+            style: { ...S.platformTag, ...(active ? S.platformTagBlocked : {}) } },
+            h("input", { type: "checkbox", checked: active, onChange: event => onToggle(item.platformId, event.target.checked) }),
+            item.name,
+          );
+        })),
       );
     }
 
@@ -493,7 +443,7 @@ window.__ModuleLoader__.load({
       const [aliasDomain, setAliasDomain] = React.useState("");
       const official = (platforms || []).filter((item) => item && item.kind === "official");
       const custom = official.filter((item) => String(item.platformId).startsWith("custom-"));
-      const target = aliasTarget || official[0]?.platformId || "";
+      const target = official.some(item => item.platformId === aliasTarget) ? aliasTarget : official[0]?.platformId || "";
       const add = async () => {
         const ok = await onAdd(customName, customDomain);
         if (ok) {
@@ -519,7 +469,7 @@ window.__ModuleLoader__.load({
             placeholder: "域名",
             value: customDomain,
             onChange: (event) => setCustomDomain(event.target.value),
-            onKeyDown: (event) => { if (event.key === "Enter") add(); },
+            onKeyDown: submitOnEnter(add),
           }),
           h("button", { style: S.ghost, onClick: add }, "添加"),
         ),
@@ -529,9 +479,9 @@ window.__ModuleLoader__.load({
                 item.name,
                 h("button", {
                   type: "button",
-                  style: S.chipX,
+                  style: S.chipX, "aria-label": "删除平台 " + item.name,
                   onClick: (event) => { event.preventDefault(); onRemove(item.platformId); },
-                }, "×"),
+                }, icon("close", 14)),
               )),
             )
           : h("div", { style: S.muted }, "还没有自定义平台。"),
@@ -550,7 +500,7 @@ window.__ModuleLoader__.load({
             placeholder: "如 m.example.com",
             value: aliasDomain,
             onChange: (event) => setAliasDomain(event.target.value),
-            onKeyDown: (event) => { if (event.key === "Enter") addAlias(); },
+            onKeyDown: submitOnEnter(addAlias),
           }),
           h("button", { style: S.ghost, onClick: addAlias }, "补域名"),
         ),
@@ -564,18 +514,57 @@ window.__ModuleLoader__.load({
         platforms, onAddCustom, onRemoveCustom, onAlias,
         uiBackground, onBackground,
         domainInput, setDomainInput, onAddDomain,
-        pasteText, setPasteText, onImport, busy,
+        blocklist, togglePlatform, blockedChips, removeBlock,
       } = props;
       const background = uiBackground || DEFAULT_BACKGROUND;
       return h("div", { style: S.card },
-        h("div", { style: { fontWeight: 650, marginBottom: 6 } }, "检索设置"),
+        h("div", { style: S.sectionLabel }, "检索设置"),
+        h("div", { style: S.row },
+          h("span", { style: S.muted }, "结果数"),
+          h("input", { style: S.smallInput, type: "number", "aria-label": "结果数", min: 5, max: 100, value: settings.maxResults, onChange: (event) => setSettings({ ...settings, maxResults: Number(event.target.value) }) }),
+          h("span", { style: S.muted }, "探测数"),
+          h("input", { style: S.smallInput, type: "number", "aria-label": "探测数", min: 5, max: 120, value: settings.maxProbe, onChange: (event) => setSettings({ ...settings, maxProbe: Number(event.target.value) }) }),
+          h("label", { style: S.check },
+            h("input", { type: "checkbox", checked: officialFirst, onChange: (event) => setOfficialFirst(event.target.checked) }),
+            "官方优先",
+          ),
+        ),
+        h("div", { style: { ...S.row, marginTop: 4 } },
+          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showMetadata, onChange: (event) => setShowMetadata(event.target.checked) }), "显示资料/百科"),
+          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showMedia, onChange: (event) => setShowMedia(event.target.checked) }), "显示动漫/媒体"),
+          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showUnknown, onChange: (event) => setShowUnknown(event.target.checked) }), "显示未知页"),
+          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showUnverified, onChange: (event) => setShowUnverified(event.target.checked) }), "显示未验证页"),
+        ),
+        h("div", { style: S.muted }, "下一次搜索或检查链接时应用检索选项。屏蔽和底色立即保存。"),
+        h("div", { style: S.hr }),
+        h(PlatformChips, { platforms, blocklist, onToggle: togglePlatform }),
+        blockedChips.length > 0 && h("div", { style: { ...row, marginTop: 8 } },
+          blockedChips.map(item => h("span", { key: `${item.type}:${item.value}`, style: S.chip },
+            item.label,
+            h("button", { style: S.chipX, title: "恢复", "aria-label": "恢复 " + item.label,
+              onClick: () => removeBlock({ type: item.type, value: item.value }) }, icon("close", 14)),
+          )),
+        ),
+        h("div", { style: S.hr }),
+        h(PlatformAdmin, {
+          platforms,
+          onAdd: onAddCustom,
+          onRemove: onRemoveCustom,
+          onAlias,
+        }),
+        h("div", { style: S.hr }),
+        h("div", { style: { ...S.row, marginTop: 6 } },
+          h("input", { style: { ...S.input, flex: 1 }, placeholder: "要屏蔽的域名", onKeyDown: submitOnEnter(onAddDomain), value: domainInput, onChange: (event) => setDomainInput(event.target.value) }),
+          h("button", { style: S.ghost, onClick: onAddDomain }, "屏蔽域名"),
+        ),
+        h("div", { style: S.hr }),
         h("div", { style: S.sectionLabel }, "侧栏底色"),
         h("div", { style: S.colorGrid },
           BACKGROUND_COLORS.map((color) => h("button", {
             key: color.value,
             type: "button",
             title: color.name,
-            "aria-label": color.name,
+            "aria-label": color.name, "aria-pressed": background === color.value,
             style: {
               ...S.swatch,
               background: color.value,
@@ -595,53 +584,17 @@ window.__ModuleLoader__.load({
           h("span", { style: S.muted }, "自定义颜色"),
           h("button", { style: S.ghost, onClick: () => onBackground(DEFAULT_BACKGROUND) }, "恢复默认"),
         ),
-        h("div", { style: S.hr }),
-        h("div", { style: S.row },
-          h("span", { style: S.muted }, "结果数"),
-          h("input", { style: S.smallInput, type: "number", min: 5, max: 100, value: settings.maxResults, onChange: (event) => setSettings({ ...settings, maxResults: Number(event.target.value) }) }),
-          h("span", { style: S.muted }, "探测数"),
-          h("input", { style: S.smallInput, type: "number", min: 5, max: 120, value: settings.maxProbe, onChange: (event) => setSettings({ ...settings, maxProbe: Number(event.target.value) }) }),
-          h("label", { style: S.check },
-            h("input", { type: "checkbox", checked: officialFirst, onChange: (event) => setOfficialFirst(event.target.checked) }),
-            "官方优先",
-          ),
-        ),
-        h("div", { style: { ...S.row, marginTop: 4 } },
-          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showMetadata, onChange: (event) => setShowMetadata(event.target.checked) }), "显示资料/百科"),
-          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showMedia, onChange: (event) => setShowMedia(event.target.checked) }), "显示动漫/媒体"),
-          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showUnknown, onChange: (event) => setShowUnknown(event.target.checked) }), "显示未知页"),
-          h("label", { style: S.check }, h("input", { type: "checkbox", checked: showUnverified, onChange: (event) => setShowUnverified(event.target.checked) }), "显示未验证页"),
-        ),
-        h("div", { style: S.muted }, "切换后点「找书」生效。"),
-        h("div", { style: S.hr }),
-        h(PlatformAdmin, {
-          platforms,
-          onAdd: onAddCustom,
-          onRemove: onRemoveCustom,
-          onAlias,
-        }),
-        h("div", { style: S.hr }),
-        h("div", { style: { ...S.row, marginTop: 6 } },
-          h("input", { style: { ...S.input, flex: 1 }, placeholder: "补充要屏蔽的域名，如 example.com", value: domainInput, onChange: (event) => setDomainInput(event.target.value) }),
-          h("button", { style: S.ghost, onClick: onAddDomain }, "屏蔽域名"),
-        ),
-        h("div", { style: S.hr }),
-        h("div", { style: { fontWeight: 650, marginBottom: 5 } }, "粘贴 URL 批量检查"),
-        h("textarea", {
-          style: S.textarea,
-          placeholder: "每行一个 http/https 链接；最多 100 条。",
-          value: pasteText,
-          onChange: (event) => setPasteText(event.target.value),
-        }),
-        h("div", { style: { ...S.row, marginTop: 5 } },
-          h("button", { style: S.primary, disabled: busy, onClick: onImport }, busy ? "检查中…" : "检查粘贴链接"),
-          h("span", { style: S.muted }, "只解析跳转/平台/状态，不抓正文。"),
-        ),
       );
     }
 
-    function Panel(props) {
-      return h(SessionPanel, { ...props, key: props.sessionId });
+    function Panel({ sessionId, remote, resolveRemote }) {
+      const [, retry] = React.useReducer(value => value + 1, 0);
+      const api = remote || resolveRemote?.();
+      if (!api) return h("div", { style: { ...S.root, ...palette(false) } },
+        h("div", { style: S.card },
+          h("p", { role: "alert" }, "找书服务尚未连接，请重试。若仍失败，请重新启用插件。"),
+          h("button", { style: S.primary, onClick: retry }, "重试")));
+      return h(SessionPanel, { sessionId, remote: api, key: sessionId });
     }
 
     function SessionPanel({ sessionId, remote }) {
@@ -677,28 +630,44 @@ window.__ModuleLoader__.load({
       };
       const [expanded, setExpanded] = React.useState({});
       const [filter, setFilter] = React.useState("all");
-      const [showHistory, setShowHistory] = React.useState(false);
-      const [showSettings, setShowSettings] = React.useState(false);
+      const [pane, setPane] = React.useState("");
+      const [pendingText, setPendingText] = React.useState("准备中…");
+      const [exporting, setExporting] = React.useState(false);
+      const [exportPath, setExportPath] = React.useState("");
+      const [platformIntent, setPlatformIntent] = React.useState({});
+      const rootRef = React.useRef(null);
+      const errorRef = React.useRef(null);
+      const flashTimer = React.useRef(null);
+      const historySeq = React.useRef(0);
+      const colorQueue = React.useRef(Promise.resolve());
+      const lastSavedColor = React.useRef(DEFAULT_BACKGROUND);
+      React.useEffect(() => {
+        if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+      }, [error]);
+      React.useEffect(() => {
+        setExporting(false);
+        setExportPath("");
+      }, [result?.searchId]);
       const [showAdvanced, setShowAdvanced] = React.useState(false);
       const [domainInput, setDomainInput] = React.useState("");
+      const [pasteLabel, setPasteLabel] = React.useState("");
       const [pasteText, setPasteText] = React.useState("");
 
       const flash = (message) => {
         setNotice(message);
-        setTimeout(() => setNotice(""), 2400);
+        clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setNotice(""), 2600);
       };
 
       const load = async () => {
-        if (!remote) {
-          setPhase("error");
-          setError("侧栏 remote 未连接；请重新打开插件。");
-          return;
-        }
+        setPhase("loading");
+        setError("");
         const seq = ++loadSeqRef.current;
         try {
           const data = unwrap(await remote.bootstrap(sessionId));
           if (seq !== loadSeqRef.current) return;
           const next = data.settings || {};
+          lastSavedColor.current = next.uiBackground || DEFAULT_BACKGROUND;
           setSettings({ maxResults: 30, maxProbe: 40, officialFirst: true, showMetadata: false, showMedia: false, showUnknown: false, showUnverified: true, uiBackground: DEFAULT_BACKGROUND, ...next });
           setOfficialFirst(next.officialFirst !== false);
           setShowMetadata(next.showMetadata === true);
@@ -742,32 +711,40 @@ window.__ModuleLoader__.load({
       React.useEffect(() => () => {
         clearPollTimer();
         jobSeqRef.current += 1;
+        clearTimeout(flashTimer.current);
+        loadSeqRef.current += 1;
         const jobId = activeJob.current;
         if (jobId) remote.cancelSearch(sessionId, { jobId }).catch(() => {});
       }, [remote, sessionId]);
 
-      const refreshHistory = async () => {
+      const refreshHistory = async (report = false) => {
+        const seq = ++historySeq.current;
         try {
           const value = unwrap(await remote.history(sessionId, { action: "list" }));
-          setHistory(value.history || []);
-        } catch { /* history is non-critical */ }
+          if (seq === historySeq.current) setHistory(value.history || []);
+        } catch (reason) {
+          if (report && seq === historySeq.current) setError(String(reason?.message ?? reason));
+        }
       };
 
       const saveSettings = async (patch) => {
         const value = unwrap(await remote.saveSettings(sessionId, { patch }));
-        setSettings(value.settings || { ...settings, ...patch });
+        if (value.settings) setSettings(current => ({ ...current, maxResults: value.settings.maxResults, maxProbe: value.settings.maxProbe }));
         return value.settings;
       };
 
       const changeBackground = async (value) => {
         const next = /^#[0-9a-f]{6}$/i.test(String(value ?? "")) ? String(value).toLowerCase() : DEFAULT_BACKGROUND;
         setSettings((current) => ({ ...current, uiBackground: next }));
-        try {
-          const saved = unwrap(await remote.saveSettings(sessionId, { patch: { uiBackground: next } }));
-          if (saved?.settings) setSettings((current) => ({ ...current, ...saved.settings }));
-        } catch (reason) {
+        const saving = colorQueue.current.then(async () => {
+          unwrap(await remote.saveSettings(sessionId, { patch: { uiBackground: next } }));
+          lastSavedColor.current = next;
+        }).catch(reason => {
+          if (colorQueue.current !== saving) return;
+          setSettings(current => ({ ...current, uiBackground: lastSavedColor.current }));
           setError(String(reason?.message ?? reason));
-        }
+        });
+        colorQueue.current = saving;
       };
 
       const pollJob = async (jobId, seq) => {
@@ -808,13 +785,14 @@ window.__ModuleLoader__.load({
             setBusy(false);
             setJob(null);
             await refreshHistory();
-            if (record?.needsWork) flash("先确认是哪一本作品");
-            else if (next.kind === "import") flash(`已检查 ${record.stats?.probed ?? 0} 条链接`);
+            if (seq !== jobSeqRef.current || record?.needsWork) return;
+            if (next.kind === "import") flash(`已检查 ${record.stats?.probed ?? 0} 条链接`);
             else if ((record?.groups || []).length === 0) flash("没有可展示入口，已保留诊断");
             return;
           }
           if (next.status === "failed") {
             clearPollTimer();
+            setResult(current => current?.partial ? null : current);
             setError(next.error?.message || "搜索失败。");
             setBusy(false);
             return;
@@ -832,6 +810,8 @@ window.__ModuleLoader__.load({
         } catch (reason) {
           if (seq !== jobSeqRef.current) return;
           clearPollTimer();
+          setResult(current => current?.partial ? null : current);
+          setJob(null);
           setError(String(reason?.message ?? reason));
           setBusy(false);
         }
@@ -870,6 +850,10 @@ window.__ModuleLoader__.load({
       const startJob = async (kind, input) => {
         if (busy) return;
         const seq = ++jobSeqRef.current;
+        setNotice("");
+        setPendingText(kind === "import" ? "正在检查链接…" : "准备检索…");
+        setPane("");
+        rootRef.current?.scrollTo(0, 0);
         rulesChanged.current = false;
         clearPollTimer();
         setJob(null);
@@ -879,6 +863,8 @@ window.__ModuleLoader__.load({
         setFilter("all");
         setExpanded({});
         try {
+          await blockQueue.current;
+          if (seq !== jobSeqRef.current) return;
           const previous = activeJob.current;
           if (previous) {
             await remote.cancelSearch(sessionId, { jobId: previous }).catch(() => {});
@@ -889,9 +875,7 @@ window.__ModuleLoader__.load({
             maxProbe: Number(settings.maxProbe) || 40,
             officialFirst, showMetadata, showMedia, showUnknown, showUnverified,
           };
-          if (kind === "search") {
-            try { await saveSettings(flags); } catch { /* use the supplied flags */ }
-          }
+          try { await saveSettings(flags); } catch { setError("检索选项未保存。本次仍使用已选条件。"); }
           if (seq !== jobSeqRef.current) return;
           const options = { ...input, ...flags };
           const started = unwrap(kind === "import"
@@ -921,8 +905,11 @@ window.__ModuleLoader__.load({
       };
 
       const chooseWork = (candidate) => {
+        const { author: by = "", protagonist: lead = "" } = result.query || {};
         setTitle(candidate.title);
-        runSearch(candidate.title);
+        setAuthor(by);
+        setProtagonist(lead);
+        startJob("search", { title: candidate.title, author: by, protagonist: lead });
       };
 
       const runImport = () => {
@@ -931,7 +918,11 @@ window.__ModuleLoader__.load({
           setError("先粘贴至少一个 URL。");
           return;
         }
-        return startJob("import", { urls, title: title.trim() || "粘贴链接" });
+        if (urls.length > 100) {
+          setError("一次最多检查 100 条链接，请分批粘贴。");
+          return;
+        }
+        return startJob("import", { urls, title: pasteLabel.trim() || "粘贴链接" });
       };
 
       const refreshView = async () => {
@@ -947,15 +938,33 @@ window.__ModuleLoader__.load({
       };
 
       // Serialize quick checkbox clicks, including the post-write history reads.
+      // Render the latest intent immediately. An older acknowledgement must not
+      // roll back a second click while the serialized writes are in flight.
       const changeBlock = (action, target) => {
         rulesChanged.current = true;
-        blockQueue.current = blockQueue.current.then(async () => {
+        setError("");
+        const platform = target.type === "platform";
+        const intent = { checked: action === "add" };
+        if (platform) setPlatformIntent(current => ({ ...current, [target.value]: intent }));
+        const task = blockQueue.current.then(async () => {
           const value = unwrap(await remote.blocklist(sessionId, { action, target }));
           setBlocklist(value.blocklist);
           await refreshView();
-          flash(action === "add" ? "已屏蔽" : "已恢复；重新搜索可补齐先前跳过的入口");
-        }).catch(reason => setError(String(reason?.message ?? reason)));
-        return blockQueue.current;
+          flash(action === "add" ? "已屏蔽" : "已恢复。此前跳过的入口需重新搜索");
+          return true;
+        }).catch(reason => {
+          setError(String(reason?.message ?? reason));
+          return false;
+        }).finally(() => {
+          if (platform) setPlatformIntent(current => {
+            if (current[target.value] !== intent) return current;
+            const next = { ...current };
+            delete next[target.value];
+            return next;
+          });
+        });
+        blockQueue.current = task;
+        return task;
       };
       const addBlock = target => changeBlock("add", target);
       const removeBlock = target => changeBlock("remove", target);
@@ -967,9 +976,8 @@ window.__ModuleLoader__.load({
 
       const addDomain = async () => {
         const value = domainInput.trim().replace(/^https?:\/\//i, "").split("/")[0];
-        if (!value) return;
-        await addBlock({ type: "domain", value });
-        setDomainInput("");
+        if (!value) return setError("请填写要屏蔽的域名。");
+        if (await addBlock({ type: "domain", value })) setDomainInput("");
       };
 
       const addCustomPlatform = async (name, domain) => {
@@ -1037,6 +1045,7 @@ window.__ModuleLoader__.load({
 
       const recheckGroup = async (groupId) => {
         if (!result?.searchId || busy) return;
+        setPendingText("正在重新检查入口…");
         setBusy(true);
         setError("");
         try {
@@ -1046,7 +1055,6 @@ window.__ModuleLoader__.load({
           })).search;
           const updated = await currentView(search);
           setResult(current => current?.searchId === updated.searchId ? updated : current);
-          setFilter("all");
           setExpanded({});
           await refreshHistory();
           flash("重查完成");
@@ -1057,11 +1065,14 @@ window.__ModuleLoader__.load({
         }
       };
 
-      const exportResult = async () => {
+      const exportResult = async format => {
         if (!result?.searchId) return;
         try {
-          const value = unwrap(await remote.exportLinks(sessionId, { searchId: result.searchId, format: "md" }));
-          flash(`已导出：${value.path}`);
+          const seq = jobSeqRef.current;
+          setExportPath("");
+          await blockQueue.current;
+          const value = unwrap(await remote.exportLinks(sessionId, { searchId: result.searchId, format }));
+          if (seq === jobSeqRef.current) setExportPath("已导出：" + value.path);
         } catch (reason) {
           setError(String(reason?.message ?? reason));
         }
@@ -1070,253 +1081,285 @@ window.__ModuleLoader__.load({
       const loadHistoryItem = async (searchId) => {
         if (busy) return;
         clearPollTimer();
-        jobSeqRef.current += 1;
+        const seq = ++jobSeqRef.current;
         setJob(null);
+        setError("");
+        setBusy(true);
+        setPendingText("正在读取历史…");
         try {
+          await blockQueue.current;
           const value = unwrap(await remote.history(sessionId, { action: "get", searchId }));
+          if (seq !== jobSeqRef.current) return;
+          const work = value.search.work;
+          const pasted = work?.workKey?.startsWith("paste|");
           setResult(value.search);
-          setTitle(value.search?.work?.title || "");
-          setAuthor(value.search?.work?.author || "");
-          setProtagonist(value.search?.work?.protagonists?.[0] || "");
+          setExpanded({});
+          setTitle(pasted ? "" : work?.title || "");
+          setAuthor(work?.author || "");
+          setProtagonist(work?.protagonists?.[0] || "");
+          setShowAdvanced(Boolean(work?.author || work?.protagonists?.length));
           setFilter("all");
-          setShowHistory(false);
+          setPane("");
+          rootRef.current?.scrollTo(0, 0);
         } catch (reason) {
-          setError(String(reason?.message ?? reason));
+          if (seq === jobSeqRef.current) setError(String(reason?.message ?? reason));
+        } finally {
+          if (seq === jobSeqRef.current) setBusy(false);
         }
       };
 
-      if (phase === "loading") return h("div", { style: S.root }, "加载找书面板…");
-      if (phase === "error") {
-        return h("div", { style: S.root },
-          h("div", { style: S.card }, error || "加载失败"),
-          h("button", { style: S.primary, onClick: load }, "重试"),
-        );
-      }
-
-      const blockedChips = [
-        ...(blocklist.blockedDomains || []).map((value) => ({ type: "domain", value, label: value })),
-        ...(blocklist.blockedGroups || []).map((value) => ({ type: "group", value, label: `入口 ${String(value).slice(0, 6)}` })),
-      ];
-
-      const groups = result?.groups || [];
-      const filteredItems = result?.filteredItems || [];
-      const stats = result?.stats || null;
-      const tabs = [
-        { id: "all", label: "全部", count: groups.length },
-        { id: "official", label: "官方", count: groups.filter((group) => group.kind === "official").length },
-        { id: "third-party", label: "第三方", count: groups.filter((group) => group.kind === "third-party").length },
-        { id: "unverified", label: "未验证", count: groups.filter((group) => group.representative?.status === "error").length },
-      ];
-      if (groups.some((group) => group.kind === "metadata")) tabs.push({ id: "metadata", label: "资料", count: groups.filter((group) => group.kind === "metadata").length });
-      if (groups.some((group) => group.kind === "media")) tabs.push({ id: "media", label: "媒体", count: groups.filter((group) => group.kind === "media").length });
-      if (groups.some((group) => group.kind === "external-storage")) tabs.push({ id: "external", label: "网盘", count: groups.filter((group) => group.kind === "external-storage").length });
-      tabs.push({ id: "filtered", label: "已过滤", count: filteredItems.length });
-
-      const visibleGroups = groups.filter((group) => {
-        if (filter === "all" || filter === "filtered") return true;
-        if (filter === "official") return group.kind === "official";
-        if (filter === "third-party") return group.kind === "third-party";
-        if (filter === "unverified") return group.representative?.status === "error";
-        if (filter === "metadata") return group.kind === "metadata";
-        if (filter === "media") return group.kind === "media";
-        if (filter === "external") return group.kind === "external-storage";
-        return true;
-      });
+      const copyClue = async group => {
+        const rep = group.representative;
+        const work = result.work;
+        const pasted = work?.workKey?.startsWith("paste|");
+        const text = [
+          !pasted && work?.title && `检索书名：${work.title}`,
+          !pasted && work?.author && `检索作者：${work.author}`,
+          group.title && `页面标题：${group.title}`,
+          `来源：${group.platformName || group.domain} · ${KIND[group.kind]?.label || "第三方"}`,
+          `访问状态：${STATUS[rep.status]?.label || "未知"}`,
+          `链接：${rep.finalUrl}`,
+          "仅为检索线索，未核对正文或作品归属。",
+        ].filter(Boolean).join("\n");
+        try {
+          await navigator.clipboard.writeText(text);
+          setError("");
+          flash("已复制这条线索，可粘贴到对话中");
+        } catch {
+          setError("无法写入剪贴板。可在「更多」中选中并复制链接。");
+        }
+      };
 
       const background = settings.uiBackground || DEFAULT_BACKGROUND;
-      const darkBackground = isDarkBackground(background);
-      const headStyle = darkBackground ? { color: "#f7f4ec" } : {};
-      const titleStyle = darkBackground ? { ...S.title, color: "#f7f4ec" } : S.title;
-      const subtitleStyle = darkBackground ? { ...S.subtitle, color: "rgba(247,244,236,.72)" } : S.subtitle;
+      const dark = isDarkBackground(background);
+      const rootStyle = { ...S.root, ...palette(dark), background, colorScheme: dark ? "dark" : "light" };
+      if (phase !== "ready") return h("div", { className: "nf-panel", style: rootStyle },
+        h("style", null, sheet),
+        phase === "loading" ? h("div", { style: S.card, role: "status" }, "加载找书面板…") :
+          h("div", { style: S.card },
+            h("p", { role: "alert" }, error || "加载失败"),
+            h("button", { style: S.primary, onClick: load }, "重试")),
+      );
 
-      return h("div", { style: { ...S.root, background } },
-        h("div", { style: { ...S.head, ...headStyle } },
-          h("div", null,
-            h("div", { style: titleStyle }, "找书"),
-            h("div", { style: subtitleStyle }, "按最终平台去重；动漫/漫画/视频/百科默认过滤"),
+      const effectivePlatforms = new Set(blocklist.blockedPlatforms || []);
+      for (const [id, intent] of Object.entries(platformIntent)) {
+        if (intent.checked) effectivePlatforms.add(id);
+        else effectivePlatforms.delete(id);
+      }
+      const effectiveBlocks = { ...blocklist, blockedPlatforms: [...effectivePlatforms] };
+      const blockedChips = [
+        ...effectiveBlocks.blockedPlatforms.map(value => ({ type: "platform", value, label: platformName(value, platforms) })),
+        ...(blocklist.blockedDomains || []).map(value => ({ type: "domain", value, label: value })),
+        ...(blocklist.blockedGroups || []).map(value => ({ type: "group", value, label: "入口 " + value.replace(/^[^:]+:/, "") })),
+      ];
+      const groups = result?.groups || [];
+      const filteredItems = result?.filteredItems || [];
+      const stats = result?.stats;
+      const tabs = [
+        { id: "all", label: "全部", items: groups },
+        ...["official", "third-party", "aggregator", "metadata", "media", "external-storage"]
+          .map(kind => ({ id: kind, label: KIND[kind].label, items: groups.filter(group => group.kind === kind) })),
+        { id: "unverified", label: "未验证", items: groups.filter(group => group.representative?.status === "error") },
+        { id: "filtered", label: "已过滤", items: filteredItems },
+      ].filter(tab => tab.id === "all" || tab.items.length);
+      const currentTab = tabs.find(tab => tab.id === filter) || tabs[0];
+      const visibleGroups = currentTab.items;
+      const imported = result?.work?.workKey?.startsWith("paste|");
+      const togglePane = name => {
+        setNotice("");
+        setError("");
+        setPane(pane === name ? "" : name);
+        if (name === "history" && pane !== name) refreshHistory(true);
+        rootRef.current?.scrollTo(0, 0);
+      };
+      const nav = (name, label, glyph) => h("button", {
+        style: { ...(pane === name ? S.active : S.ghost), padding: "5px 7px", gap: 4 },
+        disabled: busy, "aria-pressed": pane === name, onClick: () => togglePane(name),
+      }, icon(glyph), label);
+      const historyList = items => h("div", { style: S.card },
+        h("div", { style: { ...row, justifyContent: "space-between", marginBottom: 5 } },
+          h("strong", null, pane === "history" ? "搜索历史" : "最近查找"),
+          pane !== "history" && history.length > items.length &&
+            h("button", { style: S.linkBtn, onClick: () => togglePane("history") }, "查看全部"),
+        ),
+        items.length === 0 && h("p", { style: muted }, "暂无搜索历史。找书或检查链接后，可以在这里重新打开结果。"),
+        items.map(item => h("button", { key: item.searchId, disabled: busy, style: {
+          ...ghost, border: 0, borderTop: line, borderRadius: 0, textAlign: "left", width: "100%",
+          justifyContent: "space-between", padding: "9px 2px", gap: 8,
+        }, onClick: () => loadHistoryItem(item.searchId) },
+          h("span", { style: { minWidth: 0 } },
+            h("strong", { style: { fontSize: 13 } }, item.title || "未命名"),
+            h("span", { style: { ...muted, display: "block" } }, [item.author,
+              item.createdAt && new Date(item.createdAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+            ].filter(Boolean).join(" · ")),
           ),
-          h("div", { style: S.row },
-            result?.searchId ? h("button", { style: S.ghost, onClick: exportResult }, "导出") : null,
-            h("button", { style: S.ghost, onClick: () => setShowSettings(true) }, "底色"),
-            h("button", { style: S.ghost, disabled: busy, onClick: () => setShowHistory((value) => !value) }, showHistory ? "收起历史" : "历史"),
+          h("span", { style: { ...muted, flexShrink: 0 } }, `${item.groupCount} 个入口`),
+        )),
+      );
+
+      const searchField = (label, value, change, placeholder) => h("input", {
+        style: { ...S.input, flex: "1 1 94px" }, "aria-label": label, placeholder,
+        disabled: busy, value, onChange: event => change(event.target.value), onKeyDown: submitOnEnter(() => runSearch()),
+      });
+      return h("div", { className: "nf-panel", ref: rootRef, style: rootStyle },
+        h("style", null, sheet),
+        h("div", { style: S.head },
+          h("div", { style: { ...S.title, color: dark ? "#fff" : "#183e33" } }, icon("book", 21), "找书"),
+          h("div", { style: { ...row, gap: 4 } },
+            nav("paste", "粘贴", "link"), nav("history", "历史", "history"), nav("settings", "设置", "settings"),
           ),
         ),
-        notice ? h("div", { style: S.notice }, notice) : null,
-        error ? h("div", { style: S.error }, error) : null,
-
-        h("div", { style: S.card },
-          h("input", {
-            style: S.input,
-            placeholder: "书名（按作者或主角找书请点「高级」）",
-            value: title,
-            onChange: (event) => setTitle(event.target.value),
-            onKeyDown: (event) => { if (event.key === "Enter") runSearch(); },
-          }),
-          h("div", { style: { ...S.row, marginTop: 6 } },
-            h("button", { style: S.primary, disabled: busy, onClick: () => runSearch() }, busy ? "检索中…" : "找书"),
-            h("button", { style: S.ghost, onClick: () => setShowAdvanced((value) => !value) }, showAdvanced ? "收起高级" : "高级"),
-            h("button", { style: S.ghost, onClick: () => setShowSettings((value) => !value) }, showSettings ? "收起管理" : "筛选/管理"),
-            busy && job?.status === "running" && job.phase !== "saving"
-              ? h("button", { style: S.danger, onClick: cancelRunning }, "取消") : null,
-          ),
-          showAdvanced
-            ? h("div", { style: { ...S.row, marginTop: 5 } },
-                h("input", { style: { ...S.input, flex: 1 }, placeholder: "作者（可选）", value: author, onChange: (event) => setAuthor(event.target.value) }),
-                h("input", { style: { ...S.input, flex: 1 }, placeholder: "主角名（可选）", value: protagonist, onChange: (event) => setProtagonist(event.target.value) }),
-              )
-            : null,
-          busy
-            ? h("div", { style: { ...S.row, marginTop: 4 } },
-                h("span", { style: S.muted }, jobLabel(job) || "准备中…"),
-              )
-            : null,
-          busy
-            ? h("div", { style: S.progressTrack },
-                h("div", { style: { ...S.progressBar, width: `${Math.max(3, Math.min(99, jobPercent(job)))}%` } }),
-              )
-            : null,
+        notice && h("div", { style: { position: "sticky", height: 0, top: 0, zIndex: 3, pointerEvents: "none" } },
+          h("div", { style: S.notice, role: "status" }, notice)),
+        error && h("div", { style: S.error, role: "alert", ref: errorRef }, error),
+        pane && h("button", { style: { ...ghost, width: "100%", marginBottom: 8 }, onClick: () => togglePane(pane) },
+          result ? "返回搜索结果" : "返回找书"),
+        pane === "paste" && h("div", { style: S.card },
+          h("div", { style: S.sectionLabel }, "批量检查链接"),
+          h("p", { style: muted }, "每行一个 http 或 https 链接，最多 100 条。仅检查平台、跳转和访问状态。"),
+          h("input", { style: { ...input, marginBottom: 7 }, value: pasteLabel, "aria-label": "链接组名", placeholder: "链接组名（可选）", onChange: event => setPasteLabel(event.target.value) }),
+          h("textarea", { style: S.textarea, "aria-label": "粘贴链接", placeholder: "https://example.com/book/…",
+            value: pasteText, onChange: event => setPasteText(event.target.value) }),
+          h("button", { style: { ...S.primary, marginTop: 7 }, disabled: busy, onClick: runImport }, "检查链接"),
         ),
-
-        h(PlatformChips, {
-          platforms,
-          blocklist,
-          onToggle: togglePlatform,
+        pane === "settings" && h(SettingsPanel, {
+          settings, setSettings, officialFirst, setOfficialFirst,
+          showMetadata, setShowMetadata, showMedia, setShowMedia, showUnknown, setShowUnknown, showUnverified, setShowUnverified,
+          platforms, blocklist: effectiveBlocks, togglePlatform, blockedChips, removeBlock,
+          onAddCustom: addCustomPlatform, onRemoveCustom: removeCustomPlatform, onAlias: addPlatformAlias,
+          uiBackground: settings.uiBackground, onBackground: changeBackground,
+          domainInput, setDomainInput, onAddDomain: addDomain,
         }),
-
-        blockedChips.length > 0
-          ? h("div", { style: { ...S.row, marginBottom: 8 } },
-              h("span", { style: S.muted }, "已屏蔽："),
-              blockedChips.map((item) => h("span", { key: `${item.type}:${item.value}`, style: S.chip },
-                item.label,
-                h("button", { style: S.chipX, title: "撤销", onClick: () => removeBlock({ type: item.type, value: item.value }) }, "×"),
-              )),
-            )
-          : null,
-
-        showSettings
-          ? h(SettingsPanel, {
-              settings, setSettings, officialFirst, setOfficialFirst,
-              showMetadata, setShowMetadata, showMedia, setShowMedia, showUnknown, setShowUnknown, showUnverified, setShowUnverified,
-              platforms,
-              onAddCustom: addCustomPlatform,
-              onRemoveCustom: removeCustomPlatform,
-              onAlias: addPlatformAlias,
-              uiBackground: settings.uiBackground,
-              onBackground: changeBackground,
-              domainInput, setDomainInput, onAddDomain: addDomain,
-              pasteText, setPasteText, onImport: runImport, busy,
-            })
-          : null,
-
-        showHistory && history.length > 0
-          ? h("div", { style: S.card },
-              h("div", { style: { ...S.muted, marginBottom: 5 } }, "最近搜索"),
-              history.slice(0, 8).map((item) => h("button", {
-                key: item.searchId,
-                style: { ...S.ghost, display: "block", width: "100%", textAlign: "left", marginBottom: 3 },
-                onClick: () => loadHistoryItem(item.searchId),
-              }, `${item.title || "(未命名)"} · ${item.groupCount} 个入口 · ${String(item.createdAt).slice(0, 16).replace("T", " ")}`)),
-            )
-          : null,
-
-        result?.needsWork
-          ? h("div", { style: S.card },
-              h("div", { style: { fontWeight: 650, marginBottom: 4 } }, "先确认是哪一本"),
-              h("div", { style: { ...S.muted, marginBottom: 6 } }, `按「${[result.query?.author, result.query?.protagonist].filter(Boolean).join("、")}」找到这些候选，点一本再整理链接。`),
-              (result.workCandidates || []).map((candidate) => h("div", { key: candidate.title, style: { padding: "5px 0", borderTop: "1px dashed var(--dsw-alias-border-l1, #eee)" } },
-                h("div", { style: { fontWeight: 600 } }, candidate.title),
-                candidate.snippet ? h("div", { style: S.muted }, candidate.snippet) : null,
-                h("button", { style: { ...S.primary, marginTop: 4 }, onClick: () => chooseWork(candidate) }, "用这本"),
-              )),
-            )
-          : null,
-
-        result && !result.needsWork
-          ? h("div", null,
-              h("div", { style: { ...S.muted, marginBottom: 6 } }, statText(stats)),
-              result.partial
-                ? h("div", { style: { ...S.muted, marginBottom: 6, color: "#a97820" } }, "解析中，结果会随探测逐步补齐；完成后会重新排序。")
-                : null,
-              h("div", { style: { ...S.row, marginBottom: 7 } },
-                tabs.map((tab) => h("button", {
-                  key: tab.id,
-                  style: tab.id === filter ? S.tabOn : S.tab,
-                  onClick: () => setFilter(tab.id),
-                }, `${tab.label}${tab.count ? ` ${tab.count}` : ""}`)),
+        pane === "history" && historyList(history),
+        !pane && h(React.Fragment, null,
+          h("div", { style: S.card },
+            h("div", { style: { ...row, flexWrap: "nowrap" } },
+              searchField("书名", title, setTitle, "输入书名"),
+              h("button", { style: { ...S.primary, minHeight: 37, padding: "7px 12px", flexShrink: 0 },
+                disabled: busy, onClick: () => runSearch() }, icon("search", 16), "搜索"),
+            ),
+            h("div", { style: { ...row, marginTop: 5, justifyContent: "space-between" } },
+              h("button", { style: S.linkBtn, "aria-expanded": showAdvanced, disabled: busy,
+                onClick: () => setShowAdvanced(value => !value) },
+                "作者 / 主角", icon(showAdvanced ? "up" : "down", 13)),
+              (title || author || protagonist) && h("button", { style: S.linkBtn, disabled: busy, onClick: () => {
+                setTitle(""); setAuthor(""); setProtagonist(""); setError(""); setResult(null);
+                rootRef.current?.querySelector("input")?.focus();
+              } }, "清空"),
+              blockedChips.length > 0 && h("button", { style: { ...S.linkBtn, color: "var(--nf-warn)" }, disabled: busy,
+                onClick: () => togglePane("settings") }, `已屏蔽 ${blockedChips.length} 项`),
+            ),
+            showAdvanced && h("div", null,
+              h("div", { style: { ...row, marginTop: 5 } },
+                searchField("作者", author, setAuthor, "作者名"), searchField("主角", protagonist, setProtagonist, "主角名")),
+              h("div", { style: { ...muted, marginTop: 6 } }, "书名留空时，先选作品再查链接。"),
+            ),
+            !showAdvanced && (author || protagonist) && h("div", { style: muted },
+              [author && `作者：${author}`, protagonist && `主角：${protagonist}`].filter(Boolean).join(" · ")),
+            busy && h("div", { role: "status" },
+              h("div", { style: { ...row, justifyContent: "space-between", marginTop: 6 } },
+                h("span", { style: muted }, jobLabel(job) || pendingText),
+                job?.status === "running" && job.phase !== "saving" &&
+                  h("button", { style: S.danger, onClick: cancelRunning }, "取消")),
+              h("div", { style: S.progressTrack },
+                h("div", { style: { ...S.progressBar, width: `${Math.max(3, Math.min(99, jobPercent(job)))}%` } })),
+            ),
+          ),
+          !result && !busy && (history.length ? historyList(history.slice(0, 3)) :
+            h("div", { style: { ...S.empty, textAlign: "left", padding: "16px 14px" } },
+              h(Books),
+              h("strong", { style: { fontSize: 15, color: "var(--nf-ink)" } }, "只记得主角的名字？"),
+              h("p", { style: { margin: "5px 0 9px" } }, "也可以从人名出发，在候选作品中找到你要的那本书。"),
+              h("button", { style: S.active, onClick: () => {
+                setShowAdvanced(true);
+                requestAnimationFrame(() => rootRef.current?.querySelector('[aria-label="主角"]')?.focus());
+              } }, "按主角找书"),
+              h("div", { style: S.hr }),
+              "通过 DSH 搜索公开链接，不抓取正文。",
+            )),
+          result?.needsWork && h("div", { style: S.card },
+            h("div", { style: S.sectionLabel }, "先确认是哪一本"),
+            h("div", { style: muted }, [result.query?.author, result.query?.protagonist].filter(Boolean).join(" · ")),
+            (result.workCandidates || []).map(candidate => h("div", { key: candidate.title, style: { padding: "9px 0", borderTop: line } },
+              h("div", { style: S.groupTitle }, candidate.title),
+              h("div", { style: muted }, [
+                candidate.url?.match(/^https?:\/\/([^/?#]+)/i)?.[1],
+                result.query?.protagonist && (candidate.mentionsProtagonist ? "标题或摘要提及主角名" : "未见主角名，需核对"),
+              ].filter(Boolean).join(" · ")),
+              candidate.snippet && h("div", { style: muted }, candidate.snippet),
+              h("button", { style: { ...S.primary, marginTop: 6 }, onClick: () => chooseWork(candidate) }, "用这本"),
+            )),
+          ),
+          result && !result.needsWork && h("div", null,
+            h("div", { style: { ...card, padding: 10 } },
+              h("div", { style: { ...row, justifyContent: "space-between" } },
+                h("strong", { style: { flex: "1 1 100px" } }, result.work?.title || "搜索结果"),
+                result.searchId && h("button", { style: S.ghost, "aria-expanded": exporting, disabled: busy,
+                  onClick: () => setExporting(value => !value) }, "导出", icon(exporting ? "up" : "down", 13)),
               ),
-              groups.length === 0 && filter !== "filtered"
+              exporting && result.searchId && h("div", { style: { ...row, margin: "6px 0" } },
+                ["md", "json"].map(format => h("button", {
+                  key: format, style: S.ghost, onClick: () => exportResult(format),
+                }, format === "md" ? "Markdown" : "JSON")),
+                exportPath && h("div", { style: S.url, role: "status" }, exportPath),
+              ),
+              h("div", { style: { ...muted, marginTop: 4 } }, statText(stats)),
+              result.partial && h("div", { style: muted }, "正在补齐结果，完成后重新排序。"),
+              tabs.length > 1 && h("div", { style: { ...row, marginTop: 9 } },
+                tabs.map(tab => h("button", { key: tab.id, "aria-pressed": tab === currentTab,
+                  style: tab === currentTab ? S.tabOn : S.tab, onClick: () => setFilter(tab.id),
+                }, `${tab.label} ${tab.items.length}`))),
+            ),
+            currentTab.id === "filtered"
+              ? h(FilteredList, { items: filteredItems, onOpen: openExternal,
+                  onBlockDomain: value => addBlock({ type: "domain", value }) })
+              : groups.length === 0
                 ? h("div", { style: S.card },
-                    h("div", { style: { fontWeight: 650, marginBottom: 4 } }, "这次没有可展示的书源入口。"),
-                    h("div", { style: S.muted }, statText(stats)),
-                    h("div", { style: { ...S.muted, marginTop: 4 } },
-                      stats?.irrelevant
-                        ? "搜到的结果大多与这本书不相关；换作者、加主角名，或直接粘贴可用链接。"
-                        : (stats?.dead || stats?.error)
-                          ? "失败/死链较多，可能是站点反爬或链接失效；可重试或查看已过滤。"
-                          : "可以换书名/作者，或查看已过滤里的资料/媒体/未知页。",
-                    ),
-                    h("div", { style: { ...S.row, marginTop: 8 } },
-                      h("button", { style: S.primary, onClick: () => setFilter("filtered") }, "查看已过滤"),
-                      h("button", { style: S.ghost, onClick: () => runSearch() }, "重试"),
-                      h("button", { style: S.ghost, onClick: () => setShowSettings(true) }, "检查设置/黑名单"),
-                    ),
+                    h("div", { style: S.sectionLabel }, "没有可展示的入口"),
+                    h("p", { style: muted }, stats?.blocked ? "有入口被屏蔽，可在设置中恢复。" :
+                      stats?.irrelevant ? "有结果与书名不符，可补充作者或主角名。" : "请检查检索条件、访问状态或屏蔽设置。"),
+                    h("div", { style: S.row },
+                      filteredItems.length > 0 && h("button", { style: S.active, onClick: () => setFilter("filtered") }, "查看已过滤"),
+                      imported ? h("button", { style: S.ghost, onClick: () => togglePane("paste") }, "粘贴检查") :
+                        h("button", { style: S.ghost, onClick: () => runSearch(), disabled: busy }, "重试"),
+                      h("button", { style: S.ghost, onClick: () => togglePane("settings") }, "检查设置")),
                   )
-                : filter === "filtered"
-                  ? h(FilteredList, {
-                      items: filteredItems,
-                      onOpen: openExternal,
-                      onBlockDomain: (value) => addBlock({ type: "domain", value }),
-                    })
-                  : visibleGroups.length === 0
-                    ? h("div", { style: S.empty }, "这个筛选下没有入口；点「全部」或「已过滤」看看。")
-                    : h("div", null,
-                        visibleGroups.map((group) => h(GroupCard, {
-                          key: group.groupId,
-                          group,
-                          work: result.work,
-                          expanded: Boolean(expanded[group.groupId]),
-                          onToggle: (id) => setExpanded((current) => ({ ...current, [id]: !current[id] })),
-                          onOpen: openExternal,
-                          onRecheck: recheckGroup,
-                          onBlockPlatform: (value) => addBlock({ type: "platform", value }),
-                          onBlockDomain: (value) => addBlock({ type: "domain", value }),
-                          onBlockGroup: (value) => addBlock({ type: "group", value }),
-                        })),
-                        filteredItems.length > 0
-                          ? h("div", { style: S.filteredBar },
-                              h("span", { style: S.muted },
-                                `已过滤 ${filteredItems.length} 条` +
-                                (stats?.dead ? ` · 死链 ${stats.dead}` : "") +
-                                (stats?.metadata ? ` · 资料 ${stats.metadata}` : "") +
-                                (stats?.media ? ` · 媒体 ${stats.media}` : "") +
-                                (stats?.unknown ? ` · 未知 ${stats.unknown}` : ""),
-                              ),
-                              h("button", { style: S.linkBtn, onClick: () => setFilter("filtered") }, "查看"),
-                            )
-                          : null,
-                      ),
-            )
-          : null,
-
-        !result && !busy
-          ? h("div", { style: S.empty },
-              h("div", null, "输入书名、作者或主角名，开始整理链接。"),
-              h("div", { style: { marginTop: 4 } }, "只整理公开搜索结果，不抓正文；动漫/漫画/视频/百科默认过滤。"),
-            )
-          : null,
+                : visibleGroups.map(group => h(GroupCard, {
+                    key: `${result.searchId || "partial"}-${group.groupId}`, group, work: result.work,
+                    expanded: Boolean(expanded[group.groupId]), busy: busy || !result.searchId,
+                    onToggle: id => setExpanded(current => ({ ...current, [id]: !current[id] })),
+                    onOpen: openExternal, onRecheck: recheckGroup, onCopy: copyClue,
+                    onBlockPlatform: value => addBlock({ type: "platform", value }),
+                    onBlockDomain: value => addBlock({ type: "domain", value }),
+                    onBlockGroup: value => addBlock({ type: "group", value }),
+                  })),
+          ),
+        ),
       );
     }
 
     function OpenButton({ open }) {
+      const [failed, setFailed] = React.useState(false);
+      const activate = async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        try {
+          await open();
+          setFailed(false);
+        } catch {
+          setFailed(true);
+        }
+      };
       return h("button", {
+        type: "button", title: failed ? "打开失败，可从右侧边栏进入找书" : "打开找书面板",
         style: {
-          border: "1px solid var(--dsw-alias-border-l1, #e8e7e0)",
-          background: "var(--dsw-alias-bg-l1, #fff)",
-          color: "var(--dsw-alias-label-primary, #292f2b)",
-          borderRadius: 8, padding: "3px 9px", cursor: "pointer", fontSize: 12,
+          display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, flexShrink: 0,
+          border: "1px solid var(--dsw-alias-border-l1, #d7dfdc)", borderRadius: 8, padding: "4px 9px",
+          minHeight: 29, cursor: "pointer", fontSize: 12, fontWeight: 550, whiteSpace: "nowrap",
+          color: "var(--dsw-alias-label-primary, #164e40)", background: "var(--dsw-alias-bg-l1, #f3faf6)",
         },
-        onClick: open,
-      }, "找书");
+        onClick: activate,
+      }, icon("book", 16), failed ? "重试找书" : "找书");
     }
 
     return {
@@ -1338,14 +1381,14 @@ window.__ModuleLoader__.load({
           if (!tabs || !right) return;
           scoped.effect(() => tabs.register({
             id: TAB_ID, kind: TAB_KIND, priority: "extension", keepMounted: true, title: () => "找书",
-            guide: [{ id: TAB_ID, order: 26, title: () => "找书", description: () => "按最终平台去重的小说搜索链接整理" }],
+            guide: [{ id: TAB_ID, order: 26, title: () => "找书", description: () => "按书名、作者或主角找书，检查并整理链接" }],
           }), "novel-free: tab type");
           scoped.effect(() => scoped.slots.inject("sidebar.right.pane.tab", () => scoped.slots.register(
-            { name: "sidebar.right.pane.tab", key: TAB_ID, inject: (sessionId) => ({ sessionId, remote }) }, Panel,
+            { name: "sidebar.right.pane.tab", key: TAB_ID, inject: (sessionId) => ({ sessionId, remote, resolveRemote: () => ctx.get("remote.freePanel") }) }, Panel,
           )), "novel-free: tab body");
           scoped.effect(() => scoped.slots.inject("conversation.session.header.utilities", () => scoped.slots.register(
             { name: "conversation.session.header.utilities", id: "dsh-novel-free-open", order: 39,
-              inject: () => ({ open: () => { try { right.openTab(TAB_KIND); } catch (error) { console.error("[novel-free] openTab", error); } } }) }, OpenButton,
+              inject: () => ({ open: () => right.openTab(TAB_KIND) }) }, OpenButton,
           )), "novel-free: header button");
         });
         ctx.effect(() => () => { try { seat?.(); } catch { /* gone */ } });

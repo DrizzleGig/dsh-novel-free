@@ -1,7 +1,7 @@
 # dsh-novel-free
 
 [![npm version](https://img.shields.io/npm/v/dsh-novel-free.svg?style=flat-square&label=npm&color=orange)](https://www.npmjs.com/package/dsh-novel-free)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/DrizzleGig/dsh-novel-free/blob/main/LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/DrizzleGig/dsh-novel-free.svg?style=social)](https://github.com/DrizzleGig/dsh-novel-free/stargazers)
 
 **DSH 右侧栏的「找书 / 链接整理」插件。** 输入书名、作者或主角名，聚合公开网页上的小说入口，按最终平台去重，过滤死链与动漫、漫画、视频、百科等无关内容。只整理链接，不抓正文、不做阅读器。
@@ -9,8 +9,8 @@
 > 找一本书，别再把搜索结果翻到眼花。  
 > 它帮你汇总各平台线索、合并重复入口，顺手筛掉死链和无关内容，把找书时间留给阅读。
 
-> 当前版本：**0.3.6**。市场已收录。已发布版本见 [npm 版本列表](https://www.npmjs.com/package/dsh-novel-free?activeTab=versions)。
-> 本版修复与已知限制见 [CHANGELOG](./CHANGELOG.md#036)。
+> 当前版本：**0.3.7**。市场已收录。已发布版本见 [npm 版本列表](https://www.npmjs.com/package/dsh-novel-free?activeTab=versions)。
+> 本版修复与已知限制见 [CHANGELOG](./CHANGELOG.md#037)。
 
 ## 它解决什么
 
@@ -44,15 +44,15 @@ DSH 右栏插件；详细说明见 `docs/DETAIL.md`。
 
 ## 快速上手
 
-1. 打开 DSH 右栏的「找书」面板。
-2. 输入书名，或在「高级」里填作者、主角名。书名留空时，先在候选作品旁点「用这本」。
-3. 等搜索任务返回，按平台/结果类型筛选；点「打开」跳转，点「更多」看重查、屏蔽、最终/原始 URL。
-4. 需要留档时用「导出」；历史里可再次打开本次结果。
+1. 打开 DSH 右侧边栏，点「找书」。已有对话也可以点会话顶栏的「找书」。
+2. 输入书名后按回车或点「搜索」。只记得人名时，展开「作者 / 主角」，书名留空，选中候选作品后点「用这本」。
+3. 按结果类型查看入口。点「打开」跳转，点「复制线索」复制当前来源，点「更多」重查或屏蔽。
+4. 已有网址可用「粘贴」批量检查。「历史」能重开最近结果，「设置」可恢复屏蔽、管理平台或更改底色。
 
 ## 主要功能
 
 - **多维搜索**支持书名、作者和主角名。只填作者或主角名时，先列出最多 5 本候选作品。
-- **平台管理**：10 个常用平台标签常驻可见、可勾选屏蔽；支持自定义平台与给已有平台补充域名。
+- **平台管理**：「设置」中可勾选屏蔽 10 个常用平台；支持自定义平台与给已有平台补充域名。
   - 内置：起点、晋江、番茄、七猫、QQ阅读、微信读书、纵横、17K、刺猬猫、SF。
 - **智能整理**：按最终平台去重，合并重复入口，识别并过滤失效链接及动漫、漫画、视频、百科等无关内容。
 - **结果筛选**：官方、第三方、未验证、资料、媒体、网盘、已过滤分类查看；未验证结果自动沉底。
@@ -61,13 +61,12 @@ DSH 右栏插件；详细说明见 `docs/DETAIL.md`。
 - **链接管理**：支持重新检查、粘贴 URL、导出 Markdown/JSON、查看历史。
 - **界面设置**：24 种侧栏底色、自定义取色器、恢复默认；设置持久化。
 
-## 使用方式
+## 用线索辅助 AI 核对
 
-1. 输入小说书名，或在「高级」中填写作者或主角名后选书。
-2. 等待搜索结果。进入最终保存前可取消。
-3. 用平台标签和结果分类筛选。
-4. 打开链接、重查，或在「更多」里查看最终/原始 URL、屏蔽平台/站点/入口。
-5. 导出整理结果，或从历史记录再次查看。
+- 只填主角名时，优先展示标题或摘要提及该名字的候选。名字相同也可能是不同作品，选书前先看来源和摘要。
+- 「复制线索」复制单条结果的检索条件、页面标题、平台、访问状态和最终链接。复制后自行选择是否粘贴给 AI。插件不会把内容自动发到会话。分享前请检查网址中是否带有私人参数。
+- 可以请 AI 分开列出能从线索确认的事实、还需核对的内容和下一步检索词。不要根据可打开状态推断剧情、授权或作品归属。
+- 整次搜索可从「导出」选择 Markdown 或 JSON，文件写入当前工作区的 `.dsh-novel-free/exports/`。
 
 ## 结果可信度
 
@@ -111,13 +110,20 @@ npm run release:check
 npm pack --dry-run
 ```
 
-真实截图和 npm 发布状态以发布记录为准。
+可选的 Edge 回归测试见 [侧栏测试说明](docs/DETAIL.md#侧栏回归测试)。真实截图和 npm 发布状态以发布记录为准。
 
 ## 和其他小说工具的区别
 
 - free 找书/整理公开链接；comment 是 AI 读者，给章节 1–5 星和章评/段评。
 - 一个找书，一个评书；free 不抓正文、不做阅读器，也不替代 comment 的读者反馈。
 - **选型页**：<https://drizzlegig.github.io/dsh-novel-kit/>
+
+## 相关文档
+
+- 详细说明：[docs/DETAIL.md](docs/DETAIL.md)
+- 市场简介：[docs/MARKET.md](docs/MARKET.md)
+- 变更记录：[CHANGELOG.md](CHANGELOG.md)
+- 问题反馈：[GitHub Issues](https://github.com/DrizzleGig/dsh-novel-free/issues)
 
 ## 共同作者
 
@@ -130,10 +136,3 @@ npm pack --dry-run
 ## 许可证
 
 MIT License，见 [LICENSE](./LICENSE)。
-
-## 相关文档
-
-- 详细说明：[docs/DETAIL.md](docs/DETAIL.md)
-- 市场简介：[docs/MARKET.md](docs/MARKET.md)
-- 变更记录：[CHANGELOG.md](CHANGELOG.md)
-- 问题反馈：[GitHub Issues](https://github.com/DrizzleGig/dsh-novel-free/issues)

@@ -210,3 +210,21 @@ test("author discovery requires supporting evidence and honors an explicit prota
   const r = await service.searchLinks({ author, protagonist: "小林" });
   assert.deepEqual(r.workCandidates.map(c => c.title), [title]);
 });
+
+test("protagonist mentions win before the five-book cutoff and duplicate titles keep better evidence", async t => {
+  const { service, web, calls } = await setup(t);
+  web.sources = [
+    ...["归舟", "河畔", "山间", "雪原", "海风"].map((name, index) => ({
+      title: "《" + name + "》", url: "https://books.example/" + index,
+    })),
+    { title: "《雾港来信》", url: first, snippet: "主角叶青" },
+    { title: "《河畔》", url: second, summary: "叶青的故事" },
+  ];
+  const result = await service.searchLinks({ protagonist: "叶青" });
+  assert.equal(result.workCandidates.length, 5);
+  assert.deepEqual(result.workCandidates.slice(0, 2).map(c => c.url), [first, second]);
+  assert.deepEqual(result.workCandidates.map(c => c.mentionsProtagonist), [true, true, false, false, false]);
+  assert.equal(result.workCandidates.filter(c => c.title === "河畔").length, 1);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await service.historyList(), []);
+});
