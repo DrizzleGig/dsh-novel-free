@@ -29,11 +29,17 @@ const temp = await fs.mkdtemp(path.join(os.tmpdir(), "free-sidebar-"));
 const calls = [], faults = [];
 const title = "雾港来信", author = "许舟";
 let failBootstrap = false, slow = false;
+const sameName = [
+  { url:"https://book.qidian.com/info/71", title:"《归港》 作者：舟白", snippet:"主角：叶青" },
+  { url:"https://book.qidian.com/info/72", title:"《归港》 作者：江照", snippet:"主角：许晴" },
+  { url:"https://harbor.example/book/13", title:"《归港》 作者：舟白", snippet:"主角：叶青" },
+];
 const remote = new Remote({
   agents: { get: id => id }, workingDirectory: { ensure: id => path.join(temp, id) },
   typert: { register() {} },
   web: {
-    async search() {
+    async search({query}) {
+      if (query.includes("归港")) return { sources: sameName };
       return { sources: [
         "https://book.qidian.com/info/123", "https://books.example/book/2#/story/3",
         "https://archive.example/info/3", "https://archive.example/book/4",
@@ -41,6 +47,8 @@ const remote = new Remote({
       ].map(url => ({ url, title: "《" + title + "》 - " + author, snippet: "主角叶青" })) };
     },
     async fetch({ url }, signal) {
+      const match = sameName.find(s => s.url === url);
+      if (match) return { url, statusCode: 200, body: "<title>" + match.title + "</title>" };
       if (slow) await wait(2000, null, { signal });
       return { url, statusCode: 200, body: { kind: "html", content: "<title>《" + title + "》 - " + author + "</title>" } };
     },
@@ -111,8 +119,8 @@ try {
   await page.locator("header button").click();
   try {
     const noOverflow = async () => {
-      const [w, scroll] = await panel.locator(".nf-panel").evaluate(n => [n.clientWidth, n.scrollWidth]);
-      assert.ok(scroll <= w + 1, "horizontal overflow: " + scroll + " > " + w);
+      const sizes = await panel.locator(".nf-panel, .nf-scroll").evaluateAll(nodes => nodes.map(n => [n.clientWidth, n.scrollWidth]));
+      for (const [w, scroll] of sizes) assert.ok(scroll <= w + 1, "horizontal overflow: " + scroll + " > " + w);
     };
     const openBook = () => page.locator("header button").click();
     const starts = () => calls.filter(([m]) => m === "startSearch");
@@ -249,6 +257,155 @@ try {
     assert.equal(await panel.locator('input[type=color]').inputValue(), "#141e1c");
     await click("恢复默认");
     await page.waitForFunction(() => document.querySelector('input[type=color]')?.value === "#f7f6f2");
+    // Same title, two authors on one platform. Keep notes and source identity
+    // through save, return, workspace switch, preview, copy and remove.
+    await click("返回找书");
+    await page.setViewportSize({ width: 354, height: 760 });
+    await field("书名").fill("归港");
+    await click("作者 / 主角");
+    await field("作者").fill("舟白");
+    await field("主角").fill("叶青");
+    await click("搜索");
+    await button("导出").waitFor();
+    assert.equal(await panel.locator("article").count(), 3);
+    await click(/同名核对/);
+    await visible(/与检索作者不同/);
+    await click("选这组");
+    assert.equal(await panel.getByRole("checkbox", {checked:true}).count(),2);
+    await shot("compare");
+    await noOverflow();
+    await click("AI 预览");
+    const preview = field("AI 资料预览");
+    await preview.waitFor();
+    assert.ok(!(await preview.inputValue()).includes("江照"));
+    await click("返回选择");
+    await click("存书单");
+    await click("同类作品");
+    await field("写作备注").fill("比较开篇的悬念设置");
+    await shot("save");
+    await click("保存");
+    await visible("创作参考书单");
+    assert.equal(await panel.locator("article").count(),2);
+    await field("筛选收藏").fill("不存在的记录");
+    await visible(/没有匹配的来源/);
+    await field("筛选收藏").clear();
+    await click("编辑");
+    await field("写作备注").fill("分析码头的场景调度");
+    await click("保存");
+    await visible("分析码头的场景调度");
+    await click("重命名");
+    await field("书单名").fill("悬疑开篇");
+    await click("保存");
+    await visible("创作参考书单");
+    await click("返回搜索结果");
+    await click(/^第三方 /);
+    await click("收藏");
+    await click("保存");
+    await visible(/跳过 1 条重复链接/);
+    await visible("分析码头的场景调度");
+    await click("返回搜索结果");
+    await click(/^官方 /);
+    await panel.locator("article").first().getByRole("checkbox").check();
+    await click(/^第三方 /);
+    await panel.locator("article").first().getByRole("checkbox").check();
+    await click("AI 预览");
+    await preview.waitFor();
+    assert.match(await preview.inputValue(), /\[2\]/);
+    await click("返回选择");
+    await click("清空选择");
+    await click("书单");
+    await visible("创作参考书单");
+    await click("新建书单");
+    await field("书单名").fill("备选资料");
+    await click("创建");
+    await click("删除空书单");
+    await click("取消");
+    await click("删除空书单");
+    await click("确认删除空书单");
+    await visible("创作参考书单");
+    await page.evaluate(() => window.show("two"));
+    await field("书名").waitFor();
+    await click("书单");
+    await visible("创作参考书单");
+    assert.equal(await panel.locator("article").count(),0);
+    await page.evaluate(() => window.show("one"));
+    await field("书名").waitFor();
+    await click("书单");
+    await visible("分析码头的场景调度");
+    await click("选这组");
+    await shot("library");
+    for (const width of [250,320,420]) {
+      await page.setViewportSize({ width, height:660 });
+      await noOverflow();
+      const lastAction = panel.locator("article").last().getByRole("button", { name:"移出" });
+      await lastAction.scrollIntoViewIfNeeded();
+      await lastAction.click({ trial:true });
+      const bounds = await lastAction.boundingBox();
+      const dock = await panel.locator(".nf-bar").boundingBox();
+      assert.ok(bounds.y + bounds.height <= dock.y, "selection bar covers last action at " + width);
+    }
+    await page.setViewportSize({width:354,height:760});
+    await click("AI 预览");
+    await click("同类分析");
+    await field("核对问题").fill("区分已知资料与阅读后才能回答的问题");
+    await preview.waitFor();
+    assert.match(await preview.inputValue(), /比较同类作品/);
+    await click(/调整来源/);
+    const beforeOrder = await preview.inputValue();
+    await click("上移");
+    await preview.waitFor();
+    assert.notEqual((await preview.inputValue()).split("链接：")[1], beforeOrder.split("链接：")[1]);
+    const choiceBoxes = panel.getByRole("checkbox", { name:/纳入/ });
+    await choiceBoxes.first().uncheck();
+    await preview.waitFor();
+    assert.doesNotMatch(await preview.inputValue(), /\[2\]/);
+    await choiceBoxes.last().uncheck();
+    assert.equal(await button("复制资料").isDisabled(), true);
+    await choiceBoxes.first().check();
+    await choiceBoxes.last().check();
+    await click(/调整来源/);
+    await preview.waitFor();
+    assert.doesNotMatch(await preview.inputValue(), /分析码头|比较开篇/);
+    await panel.getByRole("checkbox", {name:"包含我的写作备注"}).check();
+    await preview.waitFor();
+    const expected = await preview.inputValue();
+    assert.match(expected, /分析码头的场景调度/);
+    await click("复制资料");
+    await visible(/已复制。请在目标对话/);
+    assert.equal(await page.evaluate(() => window.copied), expected);
+    await shot("preview");
+    await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("Denied"); }; });
+    await click("复制资料");
+    await visible(/已选中全文/);
+    assert.equal(await preview.evaluate(n => n.selectionEnd - n.selectionStart),expected.length);
+    await noOverflow();
+    await click("返回选择");
+    await click("AI 预览");
+    await preview.waitFor();
+    await remote.blocklist("one", {action:"add",target:{type:"domain",value:"harbor.example"}});
+    await click("复制资料");
+    await visible(/来源已变化/);
+    assert.equal(await button("复制资料").isDisabled(), true);
+    await remote.blocklist("one", {action:"remove",target:{type:"domain",value:"harbor.example"}});
+    await click("重新预览");
+    await preview.waitFor();
+    const shelfNow = await remote.references("one", {action:"list"});
+    await remote.references("one", {action:"edit", revision:shelfNow.revision, itemId:shelfNow.items[0].id,
+      listId:shelfNow.items[0].listId, note:"已在其他会话修改"});
+    await click("复制资料");
+    await visible(/书单已在其他会话更新/);
+    assert.equal(await button("复制资料").isDisabled(), true);
+    await click("返回选择");
+    await click("刷新");
+    await visible("已在其他会话修改");
+    await click("移出");
+    await click("取消");
+    assert.equal(await panel.locator("article").count(),2);
+    await click("移出");
+    await click("确认移出书单");
+    await visible("创作参考书单");
+    assert.equal(await panel.locator("article").count(),1);
+    console.log("PASS: distinct authors, cross-filter selection, booklists, notes, session isolation, scope, AI preview, clipboard and removal");
     assert.deepEqual(faults, []);
     console.log("PASS: Edge clicks, IME, work choice, source links, filtering, recheck, rapid clicks, exports, history, narrow layouts, paste, cancel, sessions, retry and theme");
   } catch (e) {

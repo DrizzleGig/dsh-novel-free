@@ -88,3 +88,27 @@ test("cancel during the final save does not report a false cancellation", { time
   assert.equal(after.result.groups.length, 1);
   assert.equal((await host.history("a", { action: "list" })).history.length, 1);
 });
+
+test("reference actions use only the caller's workspace and its own saved searches", async t => {
+  const { host } = await setup(t);
+  const result = await host.importUrls("a", { urls: [url], showUnknown: true });
+  const { groupId, representative } = result.groups[0];
+  const params = {
+    searchId: result.searchId, selection: [{ id: groupId, url: representative.finalUrl }],
+    revision: 0, action: "add", name: "参考", note: "独立工作区备注",
+  };
+  const saved = await host.references("a", params);
+  assert.equal(saved.items.length, 1);
+  assert.equal(saved.items[0].source.url, url);
+  assert.ok(!("path" in saved.items[0]));
+  const input = {
+    action: "preview", revision: saved.revision, includeNotes: true,
+    selection: [{ id: saved.items[0].id, url }],
+  };
+  assert.match((await host.references("a", input)).text, /独立工作区备注/);
+  await assert.rejects(host.references("b", params), /找不到这次搜索记录/);
+  await assert.rejects(host.references("b", { ...params, action: "preview" }), /找不到这次搜索记录/);
+  await assert.rejects(host.references("b", { ...input, revision: 0 }), /来源已变化/);
+  const other = await host.references("b", { action: "list" });
+  assert.deepEqual([other.revision, other.lists, other.items], [0, [], []]);
+});

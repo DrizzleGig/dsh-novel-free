@@ -46,6 +46,7 @@ window.__ModuleLoader__.load({
         invoke("recheck", [param("options", obj)]),
         invoke("blocklist", [param("options", obj)]),
         invoke("history", [param("options", obj)]),
+        invoke("references", [param("options", obj)]),
         invoke("exportLinks", [param("options", obj)]),
         invoke("saveSettings", [param("options", obj)]),
       ],
@@ -138,6 +139,46 @@ window.__ModuleLoader__.load({
       "--nf-tint": "#e3f3ec", "--nf-warn": "#8c5011", "--nf-red": "#ab3930",
     };
     const sheet = `
+      .nf-panel { container: novel-free / inline-size; }
+      .nf-panel .nf-heading,.nf-panel .nf-between,.nf-panel .nf-actions,.nf-panel .nf-bookmark,
+      .nf-panel .nf-bar,.nf-panel .nf-tools,.nf-panel .nf-pick,.nf-panel .nf-evidence {
+        display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0;
+      }
+      .nf-panel .nf-heading { font-size:14px; font-weight:700; }
+      .nf-panel .nf-heading svg { color:var(--nf-accent); }
+      .nf-panel .nf-between,.nf-panel .nf-tools { justify-content:space-between; }
+      .nf-panel .nf-tools { border-top:1px solid var(--nf-line); margin-top:8px; padding-top:4px; }
+      .nf-panel .nf-actions { justify-content:flex-end; margin-top:12px; }
+      .nf-panel .nf-field { display:grid; gap:5px; margin:12px 0 6px; font-size:12px; }
+      .nf-panel .nf-evidence { font-size:12px; color:var(--nf-dim); gap:3px 10px; margin:4px 0; }
+      .nf-panel .nf-evidence strong { flex-basis:100%; }
+      .nf-panel .nf-pick { color:var(--nf-dim); font-size:12px; padding:2px 5px; border-radius:6px; }
+      .nf-panel .nf-pick[data-picked=true],.nf-panel .nf-bookmark,.nf-panel .nf-intro {
+        background:var(--nf-tint); color:var(--nf-accent);
+      }
+      .nf-panel .nf-intro { display:grid; gap:4px; border-radius:12px; padding:12px; margin-bottom:10px; }
+      .nf-panel .nf-bookmark { font-size:12px; font-weight:600; border-radius:6px; padding:3px 7px; }
+      .nf-panel .nf-note { padding:7px 9px; margin-top:7px; white-space:pre-wrap; color:var(--nf-ink);
+        border-radius:0 6px 6px 0; background:var(--nf-soft); border-left:3px solid var(--nf-accent); }
+      .nf-panel .nf-choice { border-top:1px solid var(--nf-line); padding:5px 0; }
+      .nf-panel .nf-row { padding:8px; border-top:1px solid var(--nf-line); margin-top:6px; }
+      .nf-panel :is(article,.nf-row):has(.nf-pick[data-picked=true]) {
+        box-shadow:inset 0 0 0 1.5px var(--nf-accent); border-radius:10px;
+      }
+      .nf-panel .nf-evidence:empty { display:none; }
+      .nf-panel .nf-bar { flex:none; margin:6px 12px 12px; background:var(--nf-paper);
+        border:1px solid var(--nf-line); box-shadow:0 3px 18px #102c2726; padding:8px;
+        border-radius:12px; justify-content:space-between; }
+      .nf-panel .nf-scroll { min-height:0; flex:1; overflow:auto; padding:12px 12px 24px;
+        overscroll-behavior:contain; scroll-padding:42px 0 12px; }
+      @container novel-free (max-width:348px) {
+        .nf-panel .nf-nav { width:100%; display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .nf-panel .nf-nav button { padding:5px 2px !important; }
+      }
+      @container novel-free (max-width:266px) {
+        .nf-panel .nf-nav svg { display:none; }
+        .nf-panel .nf-bar button { padding:4px !important; }
+      }
       .nf-panel *, .nf-panel { box-sizing: border-box; }
       .nf-panel button, .nf-panel input, .nf-panel textarea, .nf-panel select {
         font: inherit; min-width: 0; max-width: 100%; line-height: 1.45; accent-color: #146d58;
@@ -218,6 +259,9 @@ window.__ModuleLoader__.load({
     };
 
     const paths = {
+      bookmark: "M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-4-7 4Z",
+      compare: "M10 3v18M14 3v18M3 6h4m-4 5h4m-4 5h4M17 6h4m-4 5h4m-4 5h4",
+      refresh: "M3 11a9 9 0 0 1 16-5l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 5l-2-3m0 6v-6h6",
       book: "M12 6Q7 3 2 5v14q5-2 10 1 2-1 4-1M12 6q5-3 10-1v4M12 6v14 M21 14a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M20 17l3 3",
       search: "M17.5 10.5a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5",
       history: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2",
@@ -343,7 +387,7 @@ window.__ModuleLoader__.load({
       return h("span", { style: { fontSize: 12, color, fontWeight: 600, marginLeft: "auto" }, title: meta.hint }, meta.label);
     }
 
-    function GroupCard({ group, work, expanded, onToggle, onOpen, onRecheck, onBlockPlatform, onBlockDomain, onBlockGroup, busy, onCopy }) {
+    function GroupCard({ group, work, desk, expanded, onToggle, onOpen, onRecheck, onBlockPlatform, onBlockDomain, onBlockGroup, busy, onCopy }) {
       const [details, setDetails] = React.useState(false);
       const [revealed, setRevealed] = React.useState(false);
       const isNetdisk = group.kind === "external-storage";
@@ -365,6 +409,7 @@ window.__ModuleLoader__.load({
           h(StatusText, { status: rep.status }),
         ),
         h("div", { style: S.groupTitle }, group.title || work?.title || "未命名入口"),
+        !isNetdisk && rep.evidence && h(Evidence, { evidence:rep.evidence, requested:work?.protagonists?.[0], heading: group.title }),
         h("div", { style: S.groupMeta },
           h("span", null, meta),
           shown && duplicates.length > 0 && h("button", {
@@ -388,6 +433,7 @@ window.__ModuleLoader__.load({
           shown && h("button", { style: { ...S.linkBtn, marginLeft: "auto" }, "aria-expanded": details,
             onClick: () => setDetails(value => !value) }, "更多", icon(details ? "up" : "down", 13)),
         ),
+        !isNetdisk && !busy && desk.tools(group),
         shown && details && h("div", { style: { marginTop: 8, borderTop: line, paddingTop: 8 } },
           h("div", { style: S.provenance }, `最终：${url}`),
           rep.inputUrl && rep.inputUrl !== url && h("div", { style: S.provenance }, `原始：${rep.inputUrl}`),
@@ -585,6 +631,416 @@ window.__ModuleLoader__.load({
           h("button", { style: S.ghost, onClick: () => onBackground(DEFAULT_BACKGROUND) }, "恢复默认"),
         ),
       );
+    }
+
+    // Search results and saved references share the same selection controls.
+    // The two selections stay independent, including when switching filters.
+    function Evidence({ evidence, requested, heading = "" }) {
+      const e = evidence || {};
+      const authors = e.authors?.join("、");
+      const lead = e.leadNames?.join("、") || (requested && e.hasName ? `提及「${requested}」` : "");
+      return h("div", { className: "nf-evidence" },
+        (!authors || e.bylineHint || !e.authors.every(name => heading.includes(name))) && h("span", null, authors ? (e.bylineHint ? "疑似署名 " : "作者 ") + authors : "作者未注明"),
+        (lead || requested) && h("span", null, lead ? (e.leadNames?.length ? "主角 " : "") + lead : "未见主角名"),
+        e.conflicts?.length > 0 && h("strong", { style: { color: "var(--nf-warn)" } }, e.conflicts.join(" · ")),
+      );
+    }
+
+    const suggestedLists = ["书名查重", "同类作品", "设定考据"];
+    const purposes = [["identity", "同名核对"], ["compare", "同类分析"], ["research", "设定考据"]];
+    const studyPages = ["library", "compare", "save", "preview", "edit", "create", "rename", "delete", "remove"];
+    const matchingSelection = (keys, rows) => keys.filter(key => rows.some(r => r.id === key.id && r.url === key.url));
+
+    function ListChoice({ lists, value, set, all = false, create = false }) {
+      return h("select", {
+        style: { ...S.select, flex: "1 1 118px", minWidth: 0, height: 35 }, value, "aria-label": all ? "查看书单" : "目标书单",
+        onChange: event => set(event.target.value),
+      },
+        all && h("option", { value: "" }, "全部书单"),
+        lists.map(list => h("option", { key: list.id, value: list.id }, list.name)),
+        create && h("option", { value: "" }, "新建书单"),
+      );
+    }
+
+    function ReferenceForm({ page, data, commit, cancel, pending }) {
+      const { item, lists, count, initialList, title } = data;
+      const [listId, setListId] = React.useState(initialList);
+      const [name, setName] = React.useState(page === "rename" ? lists.find(l => l.id === listId)?.name || "" : "");
+      const [note, setNote] = React.useState(item?.note || "");
+      const showName = page === "create" || page === "rename" || (page === "save" && !listId);
+      const destructive = page === "remove" || page === "delete";
+      const labels = { save:"加入书单", create:"新建书单", edit:"编辑收藏", rename:"重命名书单", remove:"移出书单", delete:"删除空书单" };
+      const submit = () => {
+        if (pending || (showName && !name.trim())) return;
+        commit({ action: page === "save" ? "add" : page, listId, name, note, itemId: item?.id });
+      };
+      return h("section", { style: card },
+        h("div", { className: "nf-heading" }, icon("bookmark", 18), labels[page]),
+        h("p", { style: muted }, destructive
+          ? `确认${labels[page]}「${title}」？${page === "remove" ? "这条备注会一同移除，搜索历史不受影响。" : ""}`
+          : page === "save" ? `已选 ${count} 条。相同网址只收藏一次，保留原备注。` : title),
+        (page === "save" || page === "edit") && h("div", { style: row },
+          h(ListChoice, { lists, value: listId, set: setListId, create: page === "save" })),
+        showName && h("div", null,
+          h("input", { style: { ...input, marginTop: 8 }, value: name, "aria-label": "书单名", maxLength: 36,
+            placeholder: "例如：悬疑开篇参考", onKeyDown: submitOnEnter(submit), onChange: e => setName(e.target.value) }),
+          page !== "rename" && h("div", { style: { ...row, marginTop: 7 } },
+            suggestedLists.filter(s => !lists.some(l => l.name === s)).map(s => h("button", {
+              key: s, style: name === s ? S.tabOn : S.tab, onClick: () => setName(s),
+            }, s)))),
+        (page === "save" || page === "edit") && h("label", { className: "nf-field" },
+          count > 1 ? "给每条来源加同一句备注（可选）" : "写作备注（可选）",
+          h("textarea", { "aria-label": "写作备注", style: { ...S.textarea, minHeight: 86 }, maxLength: 400,
+            value: note, placeholder: "想看它如何交代第一条线索", onChange: e => setNote(e.target.value) }),
+          h("span", { style: muted }, "保存在当前工作区，默认不复制给 AI。")),
+        h("div", { className: "nf-actions" },
+          h("button", { style: ghost, disabled: pending, onClick: cancel }, "取消"),
+          h("button", { style: destructive ? S.danger : S.primary, disabled: pending || (showName && !name.trim()),
+            onClick: submit }, pending ? "保存中…" : destructive ? "确认" + labels[page] : page === "create" ? "创建" : "保存")),
+      );
+    }
+
+    function Preview({ request, data, back, sources }) {
+      const [adjust, setAdjust] = React.useState(false);
+      const [choices, setChoices] = React.useState(() => sources.map(s => ({ ...s, active:true })));
+      const selection = choices.filter(s => s.active).map(({id,url}) => ({id,url}));
+      const [task, setTask] = React.useState("identity");
+      const [question, setQuestion] = React.useState("");
+      const [includeNotes, setIncludeNotes] = React.useState(false);
+      const [retry, setRetry] = React.useState(0);
+      const [view, setView] = React.useState(null);
+      const [error, setError] = React.useState("");
+      const [message, setMessage] = React.useState("");
+      const [copying, setCopying] = React.useState(false);
+      const area = React.useRef(null);
+      const livePreview = React.useRef(false);
+      React.useEffect(() => {
+        livePreview.current = true;
+        return () => { livePreview.current = false; };
+      }, []);
+      const params = { ...data, selection, action: "preview", task, question, includeNotes };
+      const key = JSON.stringify(params);
+      const ready = view?.key === key ? view : null;
+      React.useEffect(() => {
+        let live = true;
+        setMessage("");
+        setError("");
+        setView(null);
+        if (!selection.length) return;
+        const timer = setTimeout(async () => {
+          try {
+            const result = await request(params);
+            if (live) setView({ ...result, key });
+          } catch (e) { if (live) setError(e.message); }
+        }, 160);
+        return () => { live = false; clearTimeout(timer); };
+      }, [key, retry]);
+      const copy = async () => {
+        if (!ready || copying) return;
+        setCopying(true);
+        setMessage("");
+        try {
+          const current = await request(params);
+          if (!livePreview.current) return;
+          if (current.text !== ready.text) {
+            setView(null);
+            setError("来源有变化，请重新预览。");
+            return;
+          }
+          try {
+            await navigator.clipboard.writeText(ready.text);
+            setMessage("已复制。请在目标对话中粘贴。");
+          } catch {
+            area.current?.focus();
+            area.current?.select();
+            setMessage("已选中全文。请用系统复制快捷键复制。");
+          }
+        } catch (e) {
+          setView(null);
+          setError(e.message);
+        } finally { setCopying(false); }
+      };
+      return h("section", { style: card },
+        h("div", { className: "nf-heading" }, icon("copy", 18), "给 AI 的资料"),
+        h("p", { style: muted }, "仅复制下方预览，不会自动发送。分享前请检查链接和备注。"),
+        h("button", { style:{ ...S.ghost, width:"100%", justifyContent:"space-between", marginBottom:7 },
+          onClick:()=>setAdjust(v=>!v), "aria-expanded":adjust },
+          `调整来源 · 已选 ${selection.length} 条`, icon(adjust ? "up" : "down")),
+        adjust && h("div", { style:{ ...S.card, padding: 9 } },
+          h("div", { style:muted }, "取消勾选可排除来源。点击上移可调整引用编号。"),
+          choices.map((choice, index) => h("div", { key:choice.id, className:"nf-between nf-choice" },
+            h("label", { style:{ ...S.check, flex:"1 1 100px", flexWrap:"nowrap", minWidth:0 } },
+              h("input", { type:"checkbox", checked:choice.active, disabled:copying, "aria-label":"纳入 " + choice.label,
+                onChange:()=>setChoices(old=>old.map(c=>c.id===choice.id ? { ...c, active:!c.active } : c)) }),
+              choice.label),
+            index > 0 && h("button", { style:S.linkBtn, disabled:copying, onClick:()=>setChoices(old=>{
+              const next = old.slice();
+              [next[index-1], next[index]] = [next[index], next[index-1]];
+              return next;
+            }) }, icon("up",13), "上移"),
+          )),
+        ),
+        h("div", { style: row }, purposes.map(([id, label]) => h("button", {
+          key: id, "aria-pressed": task === id, disabled: copying, style: task === id ? S.tabOn : S.tab, onClick: () => setTask(id),
+        }, label))),
+        h("label", { className: "nf-field" }, "想让 AI 核对什么？",
+          h("input", { style: input, disabled: copying, maxLength: 240, value: question, "aria-label": "核对问题",
+            placeholder: "例如：哪几条可能是同一本书？", onChange: e => setQuestion(e.target.value) })),
+        !data.searchId && h("label", { style: S.check }, h("input", { type: "checkbox", checked: includeNotes,
+          disabled: copying, onChange: e => setIncludeNotes(e.target.checked) }), "包含我的写作备注"),
+        error && h("div", { style: S.error, role: "alert" }, error, " ",
+          h("button", { style: S.ghost, onClick: () => setRetry(v => v + 1) }, "重新预览")),
+        ready && h("div", { style: { ...muted, margin: "8px 0 4px" } },
+          `${ready.count} 条来源 · ${ready.text.length} 字符`, ready.duplicates ? ` · 去重 ${ready.duplicates} 条，保留先选项` : ""),
+        !ready && !error && h("div", { role: "status", style: muted }, selection.length ? "正在核对所选来源…" : "请展开「调整来源」并勾选至少一条。"),
+        ready && h("textarea", { ref: area, readOnly: true, "aria-label": "AI 资料预览",
+          style: { ...S.textarea, height: 245, lineHeight: 1.7, background: "var(--nf-soft)" }, value: ready.text }),
+        message && h("div", { role: "status", style: { color: "var(--nf-accent)" } }, message),
+        h("div", { className: "nf-actions" },
+          h("button", { style: ghost, disabled: copying, onClick: () => back(selection) }, "返回选择"),
+          h("button", { style: S.primary, disabled: !ready || copying, onClick: copy }, icon("copy"), copying ? "核对中…" : "复制资料")),
+      );
+    }
+
+    function useReferenceDesk({ pane, setPane, result, remote, sessionId, rootRef, blockQueue, flash, setError, setNotice }) {
+      const [library, setLibrary] = React.useState(null);
+      const [listId, setListId] = React.useState("");
+      const [keyword, setKeyword] = React.useState("");
+      const [selected, setSelected] = React.useState([]);
+      const [savedKeys, setSavedKeys] = React.useState([]);
+      const [pending, setPending] = React.useState(false);
+      const [form, setForm] = React.useState(null);
+      const [failure, setFailure] = React.useState("");
+      const failureRef = React.useRef(null);
+      React.useEffect(() => {
+        if (failure) failureRef.current?.scrollIntoView({ block:"nearest" });
+      }, [failure]);
+      const lock = React.useRef(false);
+      const position = React.useRef(0);
+      const savedPage = pane === "library";
+      const inDesk = studyPages.includes(pane);
+      const editing = inDesk && !["library","compare"].includes(pane);
+      const groups = result?.searchId ? result.groups.filter(g => g.kind !== "external-storage") : [];
+      const rows = groups.map(group => ({
+        id: group.groupId, url: group.representative.finalUrl, group,
+      }));
+      const lists = library?.lists || [];
+      const items = (library?.items || []).map(item => ({ ...item, url: item.source.url }));
+      const shelfRows = items.filter(i => !listId || i.listId === listId);
+      const shown = shelfRows.filter(({ source, note }) => [
+        source.page, source.domain, source.platform, ...source.evidence.authors, ...source.evidence.leadNames, note,
+      ].join(" ").toLowerCase().includes(keyword.trim().toLowerCase()));
+      const keys = savedPage ? matchingSelection(savedKeys, items) : matchingSelection(selected, rows);
+      const update = savedPage ? setSavedKeys : setSelected;
+      const activeList = lists.find(l => l.id === listId);
+      const request = async input => {
+        await blockQueue.current;
+        return unwrap(await remote.references(sessionId, input));
+      };
+      React.useEffect(() => { setSelected([]); }, [result?.searchId]);
+      React.useEffect(() => {
+        setSelected(current => matchingSelection(current, rows));
+      }, [result]);
+      const go = (name, scroll = 0) => {
+        setError(""); setNotice(""); setFailure("");
+        setPane(name);
+        requestAnimationFrame(() => rootRef.current?.scrollTo(0, scroll));
+      };
+      const run = async task => {
+        if (lock.current) return;
+        lock.current = true;
+        setPending(true);
+        setFailure("");
+        try { await task(); }
+        catch (e) { setFailure(e.message); }
+        finally { lock.current = false; setPending(false); }
+      };
+      const openShelf = () => {
+        if (savedPage) return go("");
+        setLibrary(null);
+        setKeyword("");
+        go("library");
+        run(async () => {
+          const data = await request({ action: "list" });
+          setLibrary(data);
+          setSavedKeys(old => matchingSelection(old, data.items.map(i => ({ ...i, url:i.source.url }))));
+          if (!data.lists.some(l => l.id === listId)) setListId("");
+        });
+      };
+      const refresh = () => {
+        setLibrary(null);
+        setSavedKeys([]);
+        setKeyword("");
+        setListId("");
+        go("library");
+        run(async () => setLibrary(await request({ action: "list" })));
+      };
+      const openForm = (name, choices = keys, item) => {
+        if (pending) return;
+        position.current = rootRef.current?.scrollTop || 0;
+        const from = pane;
+        const selection = choices.map(({ id, url }) => ({ id, url }));
+        const searchId = savedPage ? null : result?.searchId;
+        const init = data => {
+          const initialList = name === "create" ? "" : item?.listId || data?.lists.find(l => l.id === listId)?.id ||
+            (name === "save" ? data?.lists[0]?.id : "") || "";
+          const sources = selection.map(({id,url}) => {
+            const group = rows.find(row => row.id === id)?.group;
+            const source = items.find(row => row.id === id)?.source;
+            const label = searchId ? [group.platformName || group.domain, group.title] : [source.platform, source.page];
+            return { id, url, label:label.join(" · ") };
+          });
+          setForm({ from, sources, initialList, item, count: selection.length, lists: data?.lists || [],
+            title: item?.source.page || (name === "create" ? "按写作用途收集来源" : activeList?.name),
+            params: { searchId, selection, revision: data?.revision } });
+          go(name);
+        };
+        if (name !== "save") return init(library);
+        // Enter the save screen immediately so a slow list read cannot hijack a newer search.
+        setForm(null);
+        go("save");
+        run(async () => {
+          try {
+            const data = await request({ action: "list" });
+            setLibrary(data);
+            init(data);
+          } catch (error) {
+            go(from, position.current);
+            throw error;
+          }
+        });
+      };
+      const back = () => go(form.from, position.current);
+      const commit = values => run(async () => {
+        const { revision, searchId, selection } = form.params;
+        const data = await request({ ...values, revision, searchId, selection });
+        setLibrary(data);
+        const { action } = values;
+        setListId(action === "delete" ? "" : data.listId || "");
+        setKeyword("");
+        setSavedKeys([]);
+        if (action === "add") setSelected(old => old.filter(k => !selection.some(choice => choice.id === k.id)));
+        go("library");
+        flash(action === "add" ? `已收藏 ${data.added} 条` + (data.skipped ? `，跳过 ${data.skipped} 条重复链接` : "") :
+          ({ edit:"已更新备注和书单", create:"已建书单", rename:"已重命名", remove:"已移出书单", delete:"已删除空书单" })[action]);
+      });
+      const check = ({ id, url }, label) => {
+        const active = keys.some(k => k.id === id);
+        return h("label", { className: "nf-pick", "data-picked": active, title: label },
+          h("input", { type: "checkbox", checked: active, "aria-label": "选择 " + label,
+            disabled: pending, onChange: () => update(active ? keys.filter(k => k.id !== id) : [...keys, { id, url }]) }),
+          h("span", null, active ? "已选" : "选择"));
+      };
+      const tools = group => {
+        const row = rows.find(r => r.id === group.groupId);
+        return row ? h("div", { className: "nf-tools" },
+          check(row, group.platformName || group.domain),
+          h("button", { style: S.linkBtn, disabled: pending, onClick: () => openForm("save", [row]) },
+            icon("bookmark"), "收藏")) : null;
+      };
+      const selectBatch = batch => {
+        const all = batch.every(i => keys.some(key => key.id === i.id));
+        return h("button", { style: S.linkBtn, disabled: pending, onClick: () => {
+          const rest = keys.filter(key => !batch.some(i => i.id === key.id));
+          update(all ? rest : [...rest, ...batch.map(({ id, url }) => ({ id, url }))]);
+        } }, all ? "取消本组" : "选这组");
+      };
+      const compare = () => {
+        const byAuthor = new Map();
+        for (const row of rows) {
+          const e = row.group.representative.evidence;
+          const author = e?.authors?.join(" / ") || "作者未注明";
+          if (!byAuthor.has(author)) byAuthor.set(author, []);
+          byAuthor.get(author).push(row);
+        }
+        const query = [result.work.title, result.work.author, result.work.protagonists?.[0]].filter(Boolean).join(" · ");
+        return h("section", null,
+          h("div", { className: "nf-intro" },
+            h("div", { className: "nf-heading" }, icon("compare", 18), "同名作品核对"),
+            h("strong", null, query),
+            h("div", { style: muted }, "按来源署名分组。先核对主角和标题，再勾选要保留的入口。疑似署名仅从标题推测。")),
+          [...byAuthor].map(([author, batch]) => h("div", { key:author, style:card },
+            h("div", { className: "nf-between" },
+              h("strong", null, `${author} · ${batch.length} 条`), selectBatch(batch)),
+            batch.map(({group, id, url}) => h("div", { key:id, className:"nf-row" },
+              h("div", { className:"nf-between" },
+                h("span", { style:muted }, [...new Set([group.platformName, group.domain].filter(Boolean))].join(" · ")),
+                check({id,url}, group.title)),
+              h("strong", null, group.title),
+              h(Evidence, { evidence:group.representative.evidence, requested:result.work.protagonists?.[0], heading:group.title }),
+              h("div", { className:"nf-between" },
+                h("button", { style:S.linkBtn, onClick: () => openExternal(url) }, icon("open"), "打开核对"),
+                h(StatusText, { status:group.representative.status })),
+            )),
+          )),
+        );
+      };
+      const shelf = () => !library ? null : h("section", null,
+        h("div", { style: card },
+          h("div", { className: "nf-between" },
+            h("div", { className:"nf-heading" }, icon("bookmark",18), "创作参考书单"),
+            h("button", { style:S.linkBtn, onClick:refresh }, icon("refresh"), "刷新")),
+          h("div", { style:{ ...row, marginTop: 8 } },
+            h(ListChoice, { lists, all:true, value:listId, set:value => { setListId(value); setKeyword(""); setSavedKeys([]); } }),
+            h("button", { style:S.active, onClick: () => openForm("create") }, "新建书单")),
+          activeList && h("div", { className:"nf-between" },
+            h("span", { style:muted }, activeList.name),
+            h("button", { style:S.linkBtn, onClick: () => openForm("rename") }, "重命名"),
+            !shelfRows.length && h("button", { style:S.linkBtn, onClick: () => openForm("delete") }, "删除空书单")),
+          library.hidden > 0 && h("p", { style:muted }, `已隐藏 ${library.hidden} 条被屏蔽的来源。可在设置中恢复。`),
+          shelfRows.length > 0 && h("input", { style:{...input, marginTop: 7}, "aria-label":"筛选收藏",
+            placeholder:"筛选标题、作者、主角或备注", value:keyword, onChange:e=>setKeyword(e.target.value) }),
+          shown.length > 0 && h("div", { className:"nf-between" },
+            h("span", { style:muted }, `显示 ${shown.length} 条 · 收藏时的状态`), selectBatch(shown)),
+        ),
+        !shown.length && h("div", { style:S.empty },
+          keyword ? "没有匹配的来源，请换个关键词。" : "从找书结果点「收藏」，或勾选多条一起加入书单。",
+          !keyword && h("p", null, h("button", { style:S.active, onClick:()=>go("") }, result ? "回到结果挑选" : "去找书"))),
+        shown.map(item => {
+          const s = item.source;
+          return h("article", { key:item.id, style:S.group },
+            h("div", { className:"nf-between" },
+              h("span", { className:"nf-bookmark" }, icon("bookmark",14), lists.find(l=>l.id===item.listId)?.name),
+              check(item, s.page)),
+            h("div", { style:S.groupTitle }, s.page || s.domain),
+            h(Evidence, { evidence:s.evidence, requested:s.query.protagonist, heading: s.page }),
+            h("div", { style:muted }, [s.platform, STATUS[s.status]?.label, item.savedAt.slice(0,10)].filter(Boolean).join(" · ")),
+            item.note && h("div", { className:"nf-note" }, item.note),
+            h("div", { style:{ ...row, marginTop: 7 } },
+              h("button", { style:ghost, onClick:()=>openExternal(s.url) }, icon("open"), "打开"),
+              h("button", { style:S.linkBtn, onClick:()=>openForm("edit", [], item) }, "编辑"),
+              h("button", { style:{ ...S.linkBtn, marginLeft:"auto", color:"var(--nf-dim)" },
+                onClick:()=>openForm("remove", [], item) }, "移出")),
+          );
+        }),
+      );
+      const authors = new Set(groups.flatMap(g => g.representative.evidence?.authors || []));
+      const conflicts = groups.some(g => g.representative.evidence?.conflicts?.length);
+      const compareButton = rows.length > 0 && h("button", {
+        style:{ ...((authors.size > 1 || conflicts) ? S.active : S.ghost), marginTop: 8, width:"100%", justifyContent:"space-between" },
+        disabled: pending, onClick: () => go("compare"),
+      }, icon("compare"), "同名核对", h("span", null, authors.size > 1 ? `${authors.size} 个署名` : conflicts ? "有疑点" : `${rows.length} 条来源`));
+      const bar = keys.length > 0 && !editing && (!pane || savedPage || pane === "compare") &&
+        h("div", { className:"nf-bar" },
+          h("button", { style:S.linkBtn, onClick:()=>update([]), "aria-label":"清空选择" },
+            `已选 ${keys.length}`, icon("close",13)),
+          !savedPage && h("button", { style:ghost, disabled:pending, onClick:()=>openForm("save") }, "存书单"),
+          h("button", { style:S.primary, disabled:pending, onClick:()=>openForm("preview") }, "AI 预览"));
+      const body = h(React.Fragment, null,
+        failure && h("div", { role:"alert", ref:failureRef, style:S.error }, failure, " ",
+          h("button", { style:S.ghost, onClick:refresh }, "刷新书单")),
+        pending && h("div", { role:"status", style:S.notice }, "正在读取或保存书单…"),
+        pane === "compare" && compare(),
+        savedPage && shelf(),
+        editing && form && (pane === "preview"
+          ? h(Preview, { request, data:form.params, sources:form.sources, back:selection=>{
+              if (form.from === "library") setSavedKeys(selection);
+              else setSelected(selection);
+              back();
+            } })
+          : h(ReferenceForm, { key:pane, page:pane, data:form, commit, cancel:back, pending })),
+      );
+      return { editing, pending, openShelf, tools, compareButton, bar, body };
     }
 
     function Panel({ sessionId, remote, resolveRemote }) {
@@ -1110,12 +1566,16 @@ window.__ModuleLoader__.load({
 
       const copyClue = async group => {
         const rep = group.representative;
+        const evidence = rep.evidence;
         const work = result.work;
         const pasted = work?.workKey?.startsWith("paste|");
         const text = [
           !pasted && work?.title && `检索书名：${work.title}`,
           !pasted && work?.author && `检索作者：${work.author}`,
           group.title && `页面标题：${group.title}`,
+          evidence?.authors.length && (evidence.bylineHint ? "疑似署名：" : "作者标注：") + evidence.authors.join("、"),
+          evidence?.leadNames.length && "主角线索：" + evidence.leadNames.join("、"),
+          evidence?.conflicts.length && "待核对：" + evidence.conflicts.join("、"),
           `来源：${group.platformName || group.domain} · ${KIND[group.kind]?.label || "第三方"}`,
           `访问状态：${STATUS[rep.status]?.label || "未知"}`,
           `链接：${rep.finalUrl}`,
@@ -1130,6 +1590,7 @@ window.__ModuleLoader__.load({
         }
       };
 
+      const desk = useReferenceDesk({ pane, setPane, result, remote, sessionId, rootRef, blockQueue, flash, setError, setNotice });
       const background = settings.uiBackground || DEFAULT_BACKGROUND;
       const dark = isDarkBackground(background);
       const rootStyle = { ...S.root, ...palette(dark), background, colorScheme: dark ? "dark" : "light" };
@@ -1174,7 +1635,7 @@ window.__ModuleLoader__.load({
       };
       const nav = (name, label, glyph) => h("button", {
         style: { ...(pane === name ? S.active : S.ghost), padding: "5px 7px", gap: 4 },
-        disabled: busy, "aria-pressed": pane === name, onClick: () => togglePane(name),
+        disabled: busy || desk.pending, "aria-pressed": pane === name, onClick: () => name === "library" ? desk.openShelf() : togglePane(name),
       }, icon(glyph), label);
       const historyList = items => h("div", { style: S.card },
         h("div", { style: { ...row, justifyContent: "space-between", marginBottom: 5 } },
@@ -1201,19 +1662,20 @@ window.__ModuleLoader__.load({
         style: { ...S.input, flex: "1 1 94px" }, "aria-label": label, placeholder,
         disabled: busy, value, onChange: event => change(event.target.value), onKeyDown: submitOnEnter(() => runSearch()),
       });
-      return h("div", { className: "nf-panel", ref: rootRef, style: rootStyle },
+      const content = h("div", { className: "nf-scroll", ref: rootRef },
         h("style", null, sheet),
         h("div", { style: S.head },
           h("div", { style: { ...S.title, color: dark ? "#fff" : "#183e33" } }, icon("book", 21), "找书"),
-          h("div", { style: { ...row, gap: 4 } },
-            nav("paste", "粘贴", "link"), nav("history", "历史", "history"), nav("settings", "设置", "settings"),
+          !desk.editing && h("div", { className: "nf-nav", style: { ...row, gap: 4 } },
+            nav("library", "书单", "bookmark"), nav("paste", "粘贴", "link"), nav("history", "历史", "history"), nav("settings", "设置", "settings"),
           ),
         ),
         notice && h("div", { style: { position: "sticky", height: 0, top: 0, zIndex: 3, pointerEvents: "none" } },
           h("div", { style: S.notice, role: "status" }, notice)),
         error && h("div", { style: S.error, role: "alert", ref: errorRef }, error),
-        pane && h("button", { style: { ...ghost, width: "100%", marginBottom: 8 }, onClick: () => togglePane(pane) },
+        pane && !desk.editing && h("button", { disabled: desk.pending, style: { ...ghost, width: "100%", marginBottom: 8 }, onClick: () => togglePane(pane) },
           result ? "返回搜索结果" : "返回找书"),
+        desk.body,
         pane === "paste" && h("div", { style: S.card },
           h("div", { style: S.sectionLabel }, "批量检查链接"),
           h("p", { style: muted }, "每行一个 http 或 https 链接，最多 100 条。仅检查平台、跳转和访问状态。"),
@@ -1304,6 +1766,7 @@ window.__ModuleLoader__.load({
                 exportPath && h("div", { style: S.url, role: "status" }, exportPath),
               ),
               h("div", { style: { ...muted, marginTop: 4 } }, statText(stats)),
+              !busy && desk.compareButton,
               result.partial && h("div", { style: muted }, "正在补齐结果，完成后重新排序。"),
               tabs.length > 1 && h("div", { style: { ...row, marginTop: 9 } },
                 tabs.map(tab => h("button", { key: tab.id, "aria-pressed": tab === currentTab,
@@ -1328,7 +1791,7 @@ window.__ModuleLoader__.load({
                     key: `${result.searchId || "partial"}-${group.groupId}`, group, work: result.work,
                     expanded: Boolean(expanded[group.groupId]), busy: busy || !result.searchId,
                     onToggle: id => setExpanded(current => ({ ...current, [id]: !current[id] })),
-                    onOpen: openExternal, onRecheck: recheckGroup, onCopy: copyClue,
+                    desk, onOpen: openExternal, onRecheck: recheckGroup, onCopy: copyClue,
                     onBlockPlatform: value => addBlock({ type: "platform", value }),
                     onBlockDomain: value => addBlock({ type: "domain", value }),
                     onBlockGroup: value => addBlock({ type: "group", value }),
@@ -1336,6 +1799,9 @@ window.__ModuleLoader__.load({
           ),
         ),
       );
+      return h("div", { className: "nf-panel",
+        style: { ...rootStyle, display:"flex", flexDirection:"column", overflow:"hidden", padding:0 },
+      }, content, !busy && desk.bar);
     }
 
     function OpenButton({ open }) {
